@@ -159,6 +159,7 @@
           "**/build-tools/**",
           "src/delete-failed-runner.lambda.ts",
           "src/idle-runner-repear.lambda.ts",
+          "src/network-check.lambda.ts",
           "src/setup.lambda.ts",
           "src/status.lambda.ts",
           "src/stolen-runner-handler.lambda.ts",

@@ -4,7 +4,7 @@ import * as cdk from 'aws-cdk-lib';
 import { aws_ec2 as ec2, aws_ecr as ecr } from 'aws-cdk-lib';
 import { Annotations, Match, Template } from 'aws-cdk-lib/assertions';
 import { CloudAssembly } from 'aws-cdk-lib/cx-api';
-import { CodeBuildRunnerProvider, CompositeProvider, GitHubRunners, LambdaRunnerProvider, StaticRunnerImage } from '../src';
+import { CodeBuildRunnerProvider, CompositeProvider, GitHubRunners, LambdaRunnerProvider, NetworkCheck, StaticRunnerImage } from '../src';
 
 let app: cdk.App;
 let stack: cdk.Stack;
@@ -401,6 +401,8 @@ describe('GitHubRunners', () => {
   });
 
   test('All management Lambda functions are in VPC when VPC is specified', () => {
+    // the network check handler is not a management function and doesn't run in the VPC
+    NetworkCheck.of(stack).skip();
     const vpc = new ec2.Vpc(stack, 'vpc');
 
     // Use CodeBuild provider which doesn't create Lambda functions

@@ -18,6 +18,7 @@ import {
 } from './common';
 import { IRunnerImageBuilder, RunnerImageBuilder, RunnerImageBuilderProps, RunnerImageComponent } from '../image-builders';
 import { ReservedTags } from '../lambda-common';
+import { ECR_PULL_SERVICES, requireNetworkCheck } from '../network-check';
 import { MINIMAL_SSM_SESSION_MANAGER_POLICY_STATEMENT } from '../utils';
 
 /**
@@ -60,6 +61,9 @@ export interface FargateRunnerProviderProps extends RunnerProviderProps {
 
   /**
    * VPC to launch the runners in.
+   *
+   * Runners need access to GitHub, CloudWatch Logs and ECR (with S3 for image layers). That's usually through a public IP, which runners get by
+   * default (see {@link FargateRunnerProviderProps.assignPublicIp}), or a NAT gateway or VPC endpoints for the AWS services in private subnets. The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
    *
    * @default default account VPC
    */
@@ -586,6 +590,23 @@ export class FargateRunnerProvider extends BaseProvider implements IRunnerProvid
 
     // allow SSM Session Manager
     this.task.taskRole.addToPrincipalPolicy(MINIMAL_SSM_SESSION_MANAGER_POLICY_STATEMENT);
+
+    // the default VPC has public subnets
+    if (props?.vpc || props?.cluster) {
+      requireNetworkCheck(this.task, {
+        subnetIds: this.subnetIds(),
+        securityGroups: this.securityGroups,
+        services: ['logs', ...ECR_PULL_SERVICES],
+        assignPublicIp: this.assignPublicIp,
+      });
+    }
+  }
+
+  private subnetIds() {
+    // same subnet selection EcsRunTask defaults to: whatever was asked for, or public/private per assignPublicIp
+    const subnetSelection = this.subnetSelection ??
+      { subnetType: this.assignPublicIp ? ec2.SubnetType.PUBLIC : ec2.SubnetType.PRIVATE_WITH_EGRESS };
+    return this.cluster.vpc.selectSubnets(subnetSelection).subnetIds;
   }
 
   /**
@@ -594,10 +615,6 @@ export class FargateRunnerProvider extends BaseProvider implements IRunnerProvid
    * @internal
    */
   _runnerConfig(): FargateRunnerConfig {
-    // same subnet selection EcsRunTask defaults to: whatever was asked for, or public/private per assignPublicIp
-    const subnetSelection = this.subnetSelection ??
-      { subnetType: this.assignPublicIp ? ec2.SubnetType.PUBLIC : ec2.SubnetType.PRIVATE_WITH_EGRESS };
-
     return {
       family: FargateRunnerProvider._FAMILY,
       provider: this.node.path,
@@ -606,7 +623,7 @@ export class FargateRunnerProvider extends BaseProvider implements IRunnerProvid
       containerName: this.container.containerName,
       capacityProvider: this.spot ? 'FARGATE_SPOT' : 'FARGATE',
       enableExecuteCommand: this.image.os.isIn(Os._ALL_LINUX_VERSIONS),
-      subnets: this.cluster.vpc.selectSubnets(subnetSelection).subnetIds,
+      subnets: this.subnetIds(),
       securityGroups: this.securityGroups.map(sg => sg.securityGroupId),
       assignPublicIp: this.assignPublicIp ? 'ENABLED' : 'DISABLED',
       // the cleaned up provider path plus whatever the user asked for

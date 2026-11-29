@@ -30,6 +30,7 @@ import {
   RunnerVersion,
 } from './common';
 import { IRunnerImageBuilder, RunnerImageBuilder, RunnerImageBuilderProps, RunnerImageComponent } from '../image-builders';
+import { ECR_PULL_SERVICES, requireNetworkCheck } from '../network-check';
 
 
 export interface CodeBuildRunnerProviderProps extends RunnerProviderProps {
@@ -71,6 +72,9 @@ export interface CodeBuildRunnerProviderProps extends RunnerProviderProps {
 
   /**
    * VPC to launch the runners in.
+   *
+   * Runners need access to GitHub, CloudWatch Logs and ECR (with S3 for image layers). CodeBuild never gives them a public IP, so that's usually
+   * through a NAT gateway, or VPC endpoints for the AWS services. The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
    *
    * @default no VPC
    */
@@ -392,6 +396,15 @@ export class CodeBuildRunnerProvider extends BaseProvider implements IRunnerProv
         },
       },
     );
+
+    if (this.vpc) {
+      requireNetworkCheck(this.project, {
+        subnetIds: this.vpc.selectSubnets(props?.subnetSelection).subnetIds,
+        securityGroups: this.securityGroups!,
+        services: ['logs', ...ECR_PULL_SERVICES],
+        assignPublicIp: false,
+      });
+    }
 
     this.grantPrincipal = this.project.grantPrincipal;
 

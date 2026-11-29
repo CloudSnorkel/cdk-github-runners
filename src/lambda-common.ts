@@ -47,6 +47,11 @@ export enum ReservedTags {
    * Tag holding the GitHub owner name (e.g. CloudSnorkel/cdk-github-runners).
    */
   REPO = `${PREFIX}Repo`,
+
+  /**
+   * Tag holding the CloudFormation stack id on network check instances, so they can all be terminated together.
+   */
+  NETWORK_CHECK = `${PREFIX}NetworkCheck`,
 }
 
 /**
