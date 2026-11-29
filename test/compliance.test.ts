@@ -65,6 +65,7 @@ const RESOURCE_TYPES: Record<string, 'encrypted' | string> = {
   'Custom::ImageBuilder': 'no data at rest',
   'Custom::ImageBuilder-Delete-Resources': 'no data at rest',
   'Custom::MicroVmImageArtifact': 'no data at rest',
+  'Custom::NetworkCheck': 'no data at rest',
   'Custom::WarmRunnerFill': 'no data at rest',
 };
 
@@ -160,6 +161,8 @@ describe('Compliance', () => {
     expect(concurrency('runners/runners/Webhook Redelivery/Lambda/Resource')).toBe(1);
     expect(concurrency('builders/build-image-dcc036c8-876b-451e-a2c1-552f9e06e9e1/Resource')).toBe(5);
     expect(concurrency('providers/Lambda/Function/Resource')).toBe(7);
+    // created by an aspect, so this checks compliance still sees it
+    expect(concurrency('providers/Network Check-dcc036c8-876b-451e-a2c1-552f9e06e9e1/Handler/Resource')).toBe(5);
   });
 
   test('API requests are logged', () => {

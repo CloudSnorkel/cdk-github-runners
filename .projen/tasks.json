@@ -79,6 +79,9 @@
           "spawn": "bundle:idle-runner-repear.lambda"
         },
         {
+          "spawn": "bundle:network-check.lambda"
+        },
+        {
           "spawn": "bundle:setup.lambda"
         },
         {
@@ -321,6 +324,45 @@
             "--target=node22",
             "--platform=node",
             "--outfile=assets/image-builders/build-image.lambda/index.js",
+            "--packages=bundle",
+            "--tsconfig=test/tsconfig.json",
+            "--external:@aws-sdk/*",
+            "--watch"
+          ]
+        }
+      ]
+    },
+    "bundle:network-check.lambda": {
+      "name": "bundle:network-check.lambda",
+      "description": "Create a JavaScript bundle from src/network-check.lambda.ts",
+      "steps": [
+        {
+          "execArgs": [
+            "esbuild",
+            "--bundle",
+            "src/network-check.lambda.ts",
+            "--target=node22",
+            "--platform=node",
+            "--outfile=assets/network-check.lambda/index.js",
+            "--packages=bundle",
+            "--tsconfig=test/tsconfig.json",
+            "--external:@aws-sdk/*"
+          ]
+        }
+      ]
+    },
+    "bundle:network-check.lambda:watch": {
+      "name": "bundle:network-check.lambda:watch",
+      "description": "Continuously update the JavaScript bundle from src/network-check.lambda.ts",
+      "steps": [
+        {
+          "execArgs": [
+            "esbuild",
+            "--bundle",
+            "src/network-check.lambda.ts",
+            "--target=node22",
+            "--platform=node",
+            "--outfile=assets/network-check.lambda/index.js",
             "--packages=bundle",
             "--tsconfig=test/tsconfig.json",
             "--external:@aws-sdk/*",

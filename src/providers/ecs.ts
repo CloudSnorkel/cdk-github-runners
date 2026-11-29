@@ -30,6 +30,7 @@ import {
 } from './common';
 import { cleanEcsTag, ecsRunCommand, ecsTags, grantEcsRunTask } from './fargate';
 import { IRunnerImageBuilder, RunnerImageBuilder, RunnerImageBuilderProps, RunnerImageComponent } from '../image-builders';
+import { ECR_PULL_SERVICES, requireNetworkCheck } from '../network-check';
 import { MINIMAL_EC2_SSM_SESSION_MANAGER_POLICY_STATEMENT, MINIMAL_ECS_SSM_SESSION_MANAGER_POLICY_STATEMENT } from '../utils';
 
 /**
@@ -72,6 +73,9 @@ export interface EcsRunnerProviderProps extends RunnerProviderProps {
 
   /**
    * VPC to launch the runners in.
+   *
+   * Cluster instances need access to GitHub, ECS, CloudWatch Logs and ECR (with S3 for image layers). That's usually through a public IP, which is
+   * what instances in the default VPC get, or a NAT gateway or VPC endpoints for the AWS services in private subnets. The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
    *
    * @default default account VPC
    */
@@ -532,6 +536,15 @@ export class EcsRunnerProvider extends BaseProvider implements IRunnerProvider {
         minCapacity: props?.minInstances ?? 0,
         maxCapacity: props?.maxInstances ?? 5,
       });
+
+      // the default VPC has public subnets
+      if (props?.vpc) {
+        requireNetworkCheck(autoScalingGroup, {
+          subnetIds: this.vpc.selectSubnets(this.subnetSelection).subnetIds,
+          securityGroups: this.securityGroups,
+          services: ['ecs', 'logs', ...ECR_PULL_SERVICES],
+        });
+      }
 
       this.capacityProvider = props?.capacityProvider ?? new ecs.AsgCapacityProvider(this, 'Capacity Provider', {
         autoScalingGroup,

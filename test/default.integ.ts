@@ -57,6 +57,9 @@ const createGitHubOidcProvider = false;
 // it adds a KMS key, a few log groups, and replaces the ECR repositories, so it's off for regular runs.
 const testCompliance = false;
 
+// turn this on to test network check failures. it defines a runner with no egress access so ECR access check should fail.
+const testNetworkCheckFailure = false;
+
 const app = new cdk.App({
   context: {
     // keep host paths and per-resource noise out of the snapshot metadata file
@@ -315,7 +318,7 @@ const runners = new GitHubRunners(stack, 'runners', {
       imageBuilder: codeBuildImageBuilder, // same components, technically ok to share
       cluster,
       vpc: cluster.vpc,
-      securityGroups: [sg],
+      securityGroups: [testNetworkCheckFailure ? new ec2.SecurityGroup(stack, 'No Egress', { vpc, allowAllOutbound: false }) : sg],
       assignPublicIp: true,
     }),
     CompositeProvider.distribute(stack, 'Fargate-x64-spot distribute', [

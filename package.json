@@ -20,6 +20,8 @@
     "bundle:image-builders/aws-image-builder/filter-failed-builds.lambda:watch": "projen bundle:image-builders/aws-image-builder/filter-failed-builds.lambda:watch",
     "bundle:image-builders/build-image.lambda": "projen bundle:image-builders/build-image.lambda",
     "bundle:image-builders/build-image.lambda:watch": "projen bundle:image-builders/build-image.lambda:watch",
+    "bundle:network-check.lambda": "projen bundle:network-check.lambda",
+    "bundle:network-check.lambda:watch": "projen bundle:network-check.lambda:watch",
     "bundle:providers/ami-root-device.lambda": "projen bundle:providers/ami-root-device.lambda",
     "bundle:providers/ami-root-device.lambda:watch": "projen bundle:providers/ami-root-device.lambda:watch",
     "bundle:providers/microvm-image.lambda": "projen bundle:providers/microvm-image.lambda",

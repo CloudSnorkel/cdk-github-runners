@@ -54,7 +54,8 @@ export async function customResourceRespond(event: AWSLambda.CloudFormationCusto
   reason: string, physicalResourceId: string, data: any) {
   const responseBody = JSON.stringify({
     Status: responseStatus,
-    Reason: reason,
+    // the whole response must fit in 4096 bytes
+    Reason: reason.length > 3500 ? reason.slice(0, 3497) + '...' : reason,
     PhysicalResourceId: physicalResourceId,
     StackId: event.StackId,
     RequestId: event.RequestId,

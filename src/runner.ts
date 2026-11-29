@@ -20,6 +20,7 @@ import { LambdaAccess } from './access';
 import { DeleteFailedRunnerFunction } from './delete-failed-runner-function';
 import { IdleRunnerRepearFunction } from './idle-runner-repear-function';
 import { ReservedTags } from './lambda-common';
+import { requireNetworkCheck } from './network-check';
 import {
   AnyRunnerConfig,
   AwsImageBuilderFailedBuildNotifier,
@@ -157,6 +158,9 @@ export interface GitHubRunnersProps {
    * * CloudFormation (status function only)
    * * EC2
    * * ECR (status function only)
+   * * S3 (only with {@link AlwaysOnWarmRunner})
+   *
+   * The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
    */
   readonly vpc?: ec2.IVpc;
 
@@ -476,6 +480,13 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
 
     this.setupUrl = this.setupFunction();
     this.statusFunction();
+
+    // the status function also needs 'cloudformation' and 'api.ecr', but it was never documented and only run by hand, so be more lenient with it
+    const managementServices = ['secretsmanager', 'states', 'sqs', 'dynamodb', 'ec2'];
+    if (this.props?.providerSelector) {
+      managementServices.push('lambda');
+    }
+    this.managementFunctions.forEach(f => this._checkManagementNetwork(f, managementServices));
   }
 
   private stateMachine(props?: GitHubRunnersProps) {
@@ -1001,6 +1012,20 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
     }
 
     return [new ec2.SecurityGroup(this, 'Management Lambdas Security Group', { vpc: this.props.vpc })];
+  }
+
+  /**
+   * @internal
+   */
+  public _checkManagementNetwork(func: lambda.IFunction, services: string[]) {
+    if (this.props?.vpc) {
+      requireNetworkCheck(func, {
+        subnetIds: this.props.vpc.selectSubnets(this.props.vpcSubnets).subnetIds,
+        securityGroups: this.extraLambdaProps.securityGroups!,
+        services,
+        assignPublicIp: false,
+      });
+    }
   }
 
   /**
@@ -1805,6 +1830,7 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
     });
 
     this.managementFunctions.push(this.warmRunnerManager);
+    this._checkManagementNetwork(this.warmRunnerManager, ['secretsmanager', 'states', 'sqs']);
 
     this.secrets.github.grantRead(this.warmRunnerManager);
     this.secrets.githubPrivateKey.grantRead(this.warmRunnerManager);

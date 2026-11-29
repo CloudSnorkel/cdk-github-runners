@@ -29,6 +29,7 @@ import {
   RunnerImageComponent,
 } from '../image-builders';
 import { ReservedTags } from '../lambda-common';
+import { requireNetworkCheck } from '../network-check';
 import { isGpuInstanceType, MINIMAL_EC2_SSM_SESSION_MANAGER_POLICY_STATEMENT } from '../utils';
 
 // this script is specifically made so `poweroff` is absolutely always called
@@ -289,6 +290,9 @@ export interface Ec2RunnerProviderProps extends RunnerProviderProps {
 
   /**
    * VPC where runner instances will be launched.
+   *
+   * Runners need access to GitHub, Step Functions and CloudWatch Logs. That's usually through a public IP, which is what runners in the default VPC
+   * get, or a NAT gateway or VPC endpoints for the AWS services in private subnets. The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
    *
    * @default default account VPC
    */
@@ -559,6 +563,15 @@ export class Ec2RunnerProvider extends BaseProvider implements IRunnerProvider, 
     this.instanceProfile = new iam.CfnInstanceProfile(this, 'Instance Profile', {
       roles: [this.role.roleName],
     });
+
+    // the default VPC has public subnets
+    if (props?.vpc) {
+      requireNetworkCheck(this.instanceProfile, {
+        subnetIds: this.subnets.map(subnet => subnet.subnetId),
+        securityGroups: this.securityGroups,
+        services: ['states', 'logs'],
+      });
+    }
 
     this.rootDeviceResource = amiRootDevice(this, this.ami.launchTemplate.launchTemplateId, this.ami.cacheKey);
     if (Construct.isConstruct(this.amiBuilder)) {

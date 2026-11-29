@@ -121,6 +121,8 @@ function buildWarmRunner(scope: Construct, props: WarmRunnerBaseProps, schedule:
   // Fill the warm pool immediately on deploy (AlwaysOnWarmRunner only).
   // ScheduledWarmRunner does not get deployment-fill. First fill happens at the next schedule fire.
   if (createInitialFill) {
+    // the manager replies to CloudFormation through S3
+    props.runners._checkManagementNetwork(managerFn, ['s3']);
     new cdk.CustomResource(scope, 'Initial Fill', {
       serviceToken: managerFn.functionArn,
       resourceType: 'Custom::WarmRunnerFill',

@@ -28,6 +28,7 @@ import {
 } from './common';
 import { MicrovmImageFunction } from './microvm-image-function';
 import { BaseContainerImage, IRunnerImageBuilder, RunnerImageBuilder, RunnerImageBuilderProps, RunnerImageComponent } from '../image-builders';
+import { requireNetworkCheck } from '../network-check';
 import { singletonLambda, singletonLogGroup, SingletonLogType } from '../utils';
 import { SetupInput } from './microvm-image.lambda';
 
@@ -103,8 +104,9 @@ export interface MicroVmRunnerProviderProps extends RunnerProviderProps {
   readonly timeout?: cdk.Duration;
 
   /**
-   * VPC to send the runner's outbound traffic through. The network interfaces never get a public IP, so the subnets
-   * need a NAT gateway (or VPC endpoints) to reach GitHub, ECR and CloudWatch. Public subnets won't work.
+   * VPC to send the runner's outbound traffic through. Runners need access to GitHub, ECR, CloudWatch, Step Functions and SSM. The network
+   * interfaces never get a public IP, so that's usually through a NAT gateway, or VPC endpoints for the AWS services. Public subnets won't work.
+   * The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
    *
    * @default no VPC, runners get public internet access
    */
@@ -306,10 +308,11 @@ export class MicroVmRunnerProvider extends BaseProvider implements IRunnerProvid
     this.egressNetworkConnectors = [];
     if (this.vpc) {
       this.securityGroups = props?.securityGroups ?? [new ec2.SecurityGroup(this, 'SG', { vpc: this.vpc })];
+      const subnetIds = this.vpc.selectSubnets(props?.subnetSelection).subnetIds;
       const connector = new lambda.CfnNetworkConnector(this, 'Network Connector', {
         configuration: {
           vpcEgressConfiguration: {
-            subnetIds: this.vpc.selectSubnets(props?.subnetSelection).subnetIds,
+            subnetIds,
             securityGroupIds: this.securityGroups.map(sg => sg.securityGroupId),
             associatedComputeResourceTypes: ['MicroVm'],
             networkProtocol: 'IPv4',
@@ -321,6 +324,12 @@ export class MicroVmRunnerProvider extends BaseProvider implements IRunnerProvid
         }).roleArn,
       });
       this.egressNetworkConnectors.push(connector.attrArn);
+      requireNetworkCheck(connector, {
+        subnetIds,
+        securityGroups: this.securityGroups,
+        services: ['states', 'ssm'],
+        assignPublicIp: false,
+      });
     }
     this.jitConfigParameterPrefix = `cdk-github-runners/microvm/${this.node.addr}`;
     this.jitConfigParameterArns = cdk.Stack.of(this).formatArn({

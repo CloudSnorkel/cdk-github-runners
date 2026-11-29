@@ -3422,6 +3422,9 @@ public readonly vpc: IVpc;
 
 VPC to launch the runners in.
 
+Runners need access to GitHub, CloudWatch Logs and ECR (with S3 for image layers). CodeBuild never gives them a public IP, so that's usually
+through a NAT gateway, or VPC endpoints for the AWS services. The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
+
 ---
 
 ### ComplianceEncryptionOptions <a name="ComplianceEncryptionOptions" id="@cloudsnorkel/cdk-github-runners.ComplianceEncryptionOptions"></a>
@@ -3830,6 +3833,9 @@ public readonly vpc: IVpc;
 - *Default:* default account VPC
 
 VPC where runner instances will be launched.
+
+Runners need access to GitHub, Step Functions and CloudWatch Logs. That's usually through a public IP, which is what runners in the default VPC
+get, or a NAT gateway or VPC endpoints for the AWS services in private subnets. The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
 
 ---
 
@@ -4260,6 +4266,9 @@ public readonly vpc: IVpc;
 
 VPC to launch the runners in.
 
+Cluster instances need access to GitHub, ECS, CloudWatch Logs and ECR (with S3 for image layers). That's usually through a public IP, which is
+what instances in the default VPC get, or a NAT gateway or VPC endpoints for the AWS services in private subnets. The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
+
 ---
 
 ### FargateRunnerProviderProps <a name="FargateRunnerProviderProps" id="@cloudsnorkel/cdk-github-runners.FargateRunnerProviderProps"></a>
@@ -4546,6 +4555,9 @@ public readonly vpc: IVpc;
 - *Default:* default account VPC
 
 VPC to launch the runners in.
+
+Runners need access to GitHub, CloudWatch Logs and ECR (with S3 for image layers). That's usually through a public IP, which runners get by
+default (see {@link FargateRunnerProviderProps.assignPublicIp}), or a NAT gateway or VPC endpoints for the AWS services in private subnets. The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
 
 ---
 
@@ -4873,6 +4885,9 @@ Make sure the selected VPC and subnets have access to the following with either 
 * CloudFormation (status function only)
 * EC2
 * ECR (status function only)
+* S3 (only with {@link AlwaysOnWarmRunner })
+
+The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
 
 ---
 
@@ -5369,8 +5384,9 @@ public readonly vpc: IVpc;
 
 VPC to send the runner's outbound traffic through.
 
-The network interfaces never get a public IP, so the subnets
-need a NAT gateway (or VPC endpoints) to reach GitHub, ECR and CloudWatch. Public subnets won't work.
+Runners need access to GitHub, ECR, CloudWatch, Step Functions and SSM. The network
+interfaces never get a public IP, so that's usually through a NAT gateway, or VPC endpoints for the AWS services. Public subnets won't work.
+The deployment launches a small instance in each subnet to check this, and fails if anything can't be reached.
 
 ---
 
@@ -7363,6 +7379,65 @@ LambdaAccess.noAccess()
 Disables access to the configured Lambda function.
 
 This is useful for the setup function after setup is done.
+
+
+
+### NetworkCheck <a name="NetworkCheck" id="@cloudsnorkel/cdk-github-runners.NetworkCheck"></a>
+
+Deployment check that runners and management functions in a VPC can reach the AWS services they need.
+
+Every stack with such resources gets a custom resource that launches a small instance for each subnet and security group combination, with the
+same network settings, and fails the deployment with a list of anything unreachable. It catches missing VPC endpoints, routes, firewalls and DNS
+the same way runners would hit them.
+
+The scope can be an app, a stage, a stack, or a single construct like a runner provider.
+
+```typescript
+NetworkCheck.of(stack).skip();
+```
+
+#### Methods <a name="Methods" id="Methods"></a>
+
+| **Name** | **Description** |
+| --- | --- |
+| <code><a href="#@cloudsnorkel/cdk-github-runners.NetworkCheck.skip">skip</a></code> | Skip the check for everything in this scope. |
+
+---
+
+##### `skip` <a name="skip" id="@cloudsnorkel/cdk-github-runners.NetworkCheck.skip"></a>
+
+```typescript
+public skip(): void
+```
+
+Skip the check for everything in this scope.
+
+Use it when the check fails, but you know for sure the network is actually reachable. This can be
+useful when you have strict SCP blocking our network check instances, or when the checks take too long, and you know the network is fine.
+
+#### Static Functions <a name="Static Functions" id="Static Functions"></a>
+
+| **Name** | **Description** |
+| --- | --- |
+| <code><a href="#@cloudsnorkel/cdk-github-runners.NetworkCheck.of">of</a></code> | Network check settings for everything this library creates in the given scope. |
+
+---
+
+##### `of` <a name="of" id="@cloudsnorkel/cdk-github-runners.NetworkCheck.of"></a>
+
+```typescript
+import { NetworkCheck } from '@cloudsnorkel/cdk-github-runners'
+
+NetworkCheck.of(scope: IConstruct)
+```
+
+Network check settings for everything this library creates in the given scope.
+
+###### `scope`<sup>Required</sup> <a name="scope" id="@cloudsnorkel/cdk-github-runners.NetworkCheck.of.parameter.scope"></a>
+
+- *Type:* constructs.IConstruct
+
+---
 
 
 

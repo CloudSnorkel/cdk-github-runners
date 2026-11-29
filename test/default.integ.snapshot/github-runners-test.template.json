@@ -4597,7 +4597,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
      },
-     "S3Key": "7bff765ab41041ca01b2b7869a03c32c55ff455118edc9819124a2fd7eaeb46f.zip"
+     "S3Key": "a7aeda2f1e077ef886794f7bf9d6321b8c9234a408105d3db171b7fa89df1453.zip"
     },
     "Description": "Custom resource handler that triggers CodeBuild to build runner images",
     "Environment": {
@@ -7675,7 +7675,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
      },
-     "S3Key": "a6301639fdd0a2dc1b49de489ceb687e2c24f5bd0af956309951570514826a25.zip"
+     "S3Key": "6351ba0a4b6a0f677c432e01c6b86a1813277fbcd0e24b920ad4d3c1bb5c6d1b.zip"
     },
     "Description": "Deletes old EC2 Image Builder runner images, and all of them when their builder is removed",
     "Environment": {
@@ -8037,6 +8037,9 @@
      }
     ]
    },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ],
    "UpdatePolicy": {
     "AutoScalingScheduledAction": {
      "IgnoreUnmodifiedGroupSizeProperties": true
@@ -8394,7 +8397,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
      },
-     "S3Key": "f5a1e64e6dddd5a13bd3ce7ea3406ce6ebb31a64e0356969a6529c42457e74c2.zip"
+     "S3Key": "cf0ec03242f1ca7e9eff855d6c01a4702f4397743d8a164ace6ec8ade78cb6cb.zip"
     },
     "Description": "Custom resource handler that discovers the boot drive device name for a given AMI",
     "Environment": {
@@ -8750,6 +8753,9 @@
      }
     ]
    },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ],
    "UpdatePolicy": {
     "AutoScalingScheduledAction": {
      "IgnoreUnmodifiedGroupSizeProperties": true
@@ -9342,6 +9348,9 @@
      }
     ]
    },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ],
    "UpdatePolicy": {
     "AutoScalingScheduledAction": {
      "IgnoreUnmodifiedGroupSizeProperties": true
@@ -9934,6 +9943,9 @@
      }
     ]
    },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ],
    "UpdatePolicy": {
     "AutoScalingScheduledAction": {
      "IgnoreUnmodifiedGroupSizeProperties": true
@@ -11358,7 +11370,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
      },
-     "S3Key": "1a3af398e2d96c9a39be59e6a12a20efd4f226837d56206dfb65cbe5a5c3cfce.zip"
+     "S3Key": "7fd18027a9dee3d25602844d90c81cfd2e1f1bb07e839de54b61d87989d187e9.zip"
     },
     "Description": "Function that writes the Dockerfile MicroVM images are built from, and rebuilds them when the runner image changes",
     "Environment": {
@@ -11991,7 +12003,10 @@
       "Value": "github-runners-test/Fargate"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "FargatetaskTaskRoleDefaultPolicy4E176780": {
    "Type": "AWS::IAM::Policy",
@@ -12017,7 +12032,10 @@
       "Ref": "FargatetaskTaskRoleEFFCDAF8"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "FargatetaskFDFF3302": {
    "Type": "AWS::ECS::TaskDefinition",
@@ -12127,7 +12145,10 @@
       "Arn"
      ]
     }
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "FargatetaskExecutionRole88A42307": {
    "Type": "AWS::IAM::Role",
@@ -12150,7 +12171,10 @@
       "Value": "github-runners-test/Fargate"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "FargatetaskExecutionRoleDefaultPolicy72A5073A": {
    "Type": "AWS::IAM::Policy",
@@ -12198,7 +12222,10 @@
       "Ref": "FargatetaskExecutionRole88A42307"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatex64spotsubnet1logs7081E8E6": {
    "Type": "AWS::Logs::LogGroup",
@@ -12262,7 +12289,10 @@
       "Value": "github-runners-test/Fargate-x64-spot subnet 1"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatex64spotsubnet1taskTaskRoleDefaultPolicy99F5B359": {
    "Type": "AWS::IAM::Policy",
@@ -12288,7 +12318,10 @@
       "Ref": "Fargatex64spotsubnet1taskTaskRole2D726991"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatex64spotsubnet1taskB992A7D7": {
    "Type": "AWS::ECS::TaskDefinition",
@@ -12398,7 +12431,10 @@
       "Arn"
      ]
     }
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatex64spotsubnet1taskExecutionRole3501F4F0": {
    "Type": "AWS::IAM::Role",
@@ -12421,7 +12457,10 @@
       "Value": "github-runners-test/Fargate-x64-spot subnet 1"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatex64spotsubnet1taskExecutionRoleDefaultPolicy26803C07": {
    "Type": "AWS::IAM::Policy",
@@ -12469,7 +12508,10 @@
       "Ref": "Fargatex64spotsubnet1taskExecutionRole3501F4F0"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatex64spotsubnet2logs305194C7": {
    "Type": "AWS::Logs::LogGroup",
@@ -12533,7 +12575,10 @@
       "Value": "github-runners-test/Fargate-x64-spot subnet 2"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatex64spotsubnet2taskTaskRoleDefaultPolicyF4828636": {
    "Type": "AWS::IAM::Policy",
@@ -12559,7 +12604,10 @@
       "Ref": "Fargatex64spotsubnet2taskTaskRole0072C9A8"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatex64spotsubnet2task41651471": {
    "Type": "AWS::ECS::TaskDefinition",
@@ -12669,7 +12717,10 @@
       "Arn"
      ]
     }
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatex64spotsubnet2taskExecutionRole25C88A6E": {
    "Type": "AWS::IAM::Role",
@@ -12692,7 +12743,10 @@
       "Value": "github-runners-test/Fargate-x64-spot subnet 2"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatex64spotsubnet2taskExecutionRoleDefaultPolicy4A05FEF8": {
    "Type": "AWS::IAM::Policy",
@@ -12740,7 +12794,10 @@
       "Ref": "Fargatex64spotsubnet2taskExecutionRole25C88A6E"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatearm64logs00171A52": {
    "Type": "AWS::Logs::LogGroup",
@@ -12804,7 +12861,10 @@
       "Value": "github-runners-test/Fargate-arm64"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatearm64taskTaskRoleDefaultPolicy0D37729A": {
    "Type": "AWS::IAM::Policy",
@@ -12830,7 +12890,10 @@
       "Ref": "Fargatearm64taskTaskRoleD3C2CD58"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatearm64taskECD67399": {
    "Type": "AWS::ECS::TaskDefinition",
@@ -12940,7 +13003,10 @@
       "Arn"
      ]
     }
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatearm64taskExecutionRoleD10B61DC": {
    "Type": "AWS::IAM::Role",
@@ -12963,7 +13029,10 @@
       "Value": "github-runners-test/Fargate-arm64"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatearm64taskExecutionRoleDefaultPolicy0E3D42DB": {
    "Type": "AWS::IAM::Policy",
@@ -13011,7 +13080,10 @@
       "Ref": "Fargatearm64taskExecutionRoleD10B61DC"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatearm64spotlogsEFCCEC59": {
    "Type": "AWS::Logs::LogGroup",
@@ -13075,7 +13147,10 @@
       "Value": "github-runners-test/Fargate-arm64-spot"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatearm64spottaskTaskRoleDefaultPolicyB8772E50": {
    "Type": "AWS::IAM::Policy",
@@ -13101,7 +13176,10 @@
       "Ref": "Fargatearm64spottaskTaskRole0F078C81"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatearm64spottaskD21E60F2": {
    "Type": "AWS::ECS::TaskDefinition",
@@ -13211,7 +13289,10 @@
       "Arn"
      ]
     }
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatearm64spottaskExecutionRole90E5A05B": {
    "Type": "AWS::IAM::Role",
@@ -13234,7 +13315,10 @@
       "Value": "github-runners-test/Fargate-arm64-spot"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "Fargatearm64spottaskExecutionRoleDefaultPolicyB9BB282A": {
    "Type": "AWS::IAM::Policy",
@@ -13282,7 +13366,10 @@
       "Ref": "Fargatearm64spottaskExecutionRole90E5A05B"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "FargateWindowslogs52881DBF": {
    "Type": "AWS::Logs::LogGroup",
@@ -13346,7 +13433,10 @@
       "Value": "github-runners-test/Fargate-Windows"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "FargateWindowstaskTaskRoleDefaultPolicy17F0249C": {
    "Type": "AWS::IAM::Policy",
@@ -13372,7 +13462,10 @@
       "Ref": "FargateWindowstaskTaskRole364508C8"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "FargateWindowstask9F9B942D": {
    "Type": "AWS::ECS::TaskDefinition",
@@ -13478,7 +13571,10 @@
       "Arn"
      ]
     }
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "FargateWindowstaskExecutionRoleEE562927": {
    "Type": "AWS::IAM::Role",
@@ -13501,7 +13597,10 @@
       "Value": "github-runners-test/Fargate-Windows"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "FargateWindowstaskExecutionRoleDefaultPolicy2EF7D3FD": {
    "Type": "AWS::IAM::Policy",
@@ -13549,7 +13648,10 @@
       "Ref": "FargateWindowstaskExecutionRoleEE562927"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "EC2LinuxRole8B6519A2": {
    "Type": "AWS::IAM::Role",
@@ -13673,7 +13775,10 @@
       "Ref": "EC2LinuxRole8B6519A2"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "EC2LinuxAMIRootDevice26D5E56E": {
    "Type": "Custom::AmiRootDevice",
@@ -14001,7 +14106,10 @@
       "Ref": "EC2Linux2Role25F5EE10"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "EC2Linux2AMIRootDeviceE323C433": {
    "Type": "Custom::AmiRootDevice",
@@ -14163,7 +14271,10 @@
       "Ref": "EC2SpotLinuxRole86333E5D"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "EC2SpotLinuxAMIRootDeviceC8A06843": {
    "Type": "Custom::AmiRootDevice",
@@ -14325,7 +14436,10 @@
       "Ref": "EC2Linuxarm64Role242F68FF"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "EC2Linuxarm64AMIRootDevice3046D37D": {
    "Type": "Custom::AmiRootDevice",
@@ -14616,7 +14730,10 @@
       "Ref": "EC2WindowsRoleC0D850D2"
      }
     ]
-   }
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7"
+   ]
   },
   "EC2WindowsAMIRootDevice9FFC971A": {
    "Type": "Custom::AmiRootDevice",
@@ -21304,7 +21421,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
      },
-     "S3Key": "c7f973815393c0ae78fd89849c953ad7487d05a79dbb070937d3891af15d7fe0.zip"
+     "S3Key": "89578f3bc20a86701bc8f8423fe19ceb9e0193b6fc444d3ef6fa92910040be60.zip"
     },
     "Description": "Manage warm GitHub runners: fill on invoke, keep alive via SQS",
     "Environment": {
@@ -22161,6 +22278,593 @@
     "IntegrationTestRunnerCheckServiceRoleDefaultPolicyD1CB6CBB",
     "IntegrationTestRunnerCheckServiceRole0B960F82"
    ]
+  },
+  "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1HandlerServiceRole9B2641B7": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1HandlerServiceRoleDefaultPolicy7B40FE17": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "ssm:GetParameter",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":ssm:",
+          {
+           "Ref": "AWS::Region"
+          },
+          "::parameter/aws/service/ami-amazon-linux-latest/*"
+         ]
+        ]
+       }
+      },
+      {
+       "Action": "cloudformation:DescribeStacks",
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "AWS::StackId"
+       }
+      },
+      {
+       "Action": [
+        "ec2:RunInstances",
+        "ec2:DescribeInstances"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": "ec2:CreateTags",
+       "Condition": {
+        "StringEquals": {
+         "ec2:CreateAction": "RunInstances"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "ec2:GetConsoleOutput",
+        "ec2:TerminateInstances"
+       ],
+       "Condition": {
+        "StringEquals": {
+         "aws:ResourceTag/GitHubRunners:NetworkCheck": {
+          "Ref": "AWS::StackId"
+         }
+        }
+       },
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          "arn:",
+          {
+           "Ref": "AWS::Partition"
+          },
+          ":ec2:",
+          {
+           "Ref": "AWS::Region"
+          },
+          ":",
+          {
+           "Ref": "AWS::AccountId"
+          },
+          ":instance/*"
+         ]
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1HandlerServiceRoleDefaultPolicy7B40FE17",
+    "Roles": [
+     {
+      "Ref": "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1HandlerServiceRole9B2641B7"
+     }
+    ]
+   }
+  },
+  "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1Handler3BBE6E84": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Code": {
+     "S3Bucket": {
+      "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
+     },
+     "S3Key": "f9bd6d9df9723b58679c31a88e184aef5def3ad75fe8091d3d04dabff94812ac.zip"
+    },
+    "Description": "Custom resource handler that checks runners can reach AWS services from their VPC",
+    "Environment": {
+     "Variables": {
+      "AWS_NODEJS_CONNECTION_REUSE_ENABLED": "1"
+     }
+    },
+    "Handler": "index.handler",
+    "LoggingConfig": {
+     "LogFormat": "JSON",
+     "LogGroup": {
+      "Ref": "RunnerImageBuildHelpersLog13186633"
+     }
+    },
+    "Role": {
+     "Fn::GetAtt": [
+      "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1HandlerServiceRole9B2641B7",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs24.x",
+    "Timeout": 900
+   },
+   "DependsOn": [
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1HandlerServiceRoleDefaultPolicy7B40FE17",
+    "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1HandlerServiceRole9B2641B7"
+   ]
+  },
+  "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1549393B7": {
+   "Type": "Custom::NetworkCheck",
+   "Properties": {
+    "ServiceToken": {
+     "Fn::GetAtt": [
+      "NetworkCheckdcc036c8876b451ea2c1552f9e06e9e1Handler3BBE6E84",
+      "Arn"
+     ]
+    },
+    "Targets": [
+     {
+      "Subnet": {
+       "Ref": "VpcPublicSubnet1Subnet5C2D37C4"
+      },
+      "SecurityGroups": [
+       {
+        "Fn::GetAtt": [
+         "SGADB53937",
+         "GroupId"
+        ]
+       }
+      ],
+      "Hosts": [
+       {
+        "Fn::Join": [
+         "",
+         [
+          "ecs.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "logs.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "api.ecr.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          {
+           "Ref": "AWS::AccountId"
+          },
+          ".dkr.ecr.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "s3.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "states.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       }
+      ],
+      "Users": [
+       "github-runners-test/ECS Spot/Auto Scaling Group",
+       "github-runners-test/ECS Non-Spot/Auto Scaling Group",
+       "github-runners-test/ECS ARM64/Auto Scaling Group",
+       "github-runners-test/ECS Windows/Auto Scaling Group",
+       "github-runners-test/EC2 Linux/Instance Profile",
+       "github-runners-test/EC2 Linux 2/Instance Profile",
+       "github-runners-test/EC2 Spot Linux/Instance Profile",
+       "github-runners-test/EC2 Linux arm64/Instance Profile",
+       "github-runners-test/EC2 Windows/Instance Profile"
+      ]
+     },
+     {
+      "Subnet": {
+       "Ref": "VpcPublicSubnet2Subnet691E08A3"
+      },
+      "SecurityGroups": [
+       {
+        "Fn::GetAtt": [
+         "SGADB53937",
+         "GroupId"
+        ]
+       }
+      ],
+      "Hosts": [
+       {
+        "Fn::Join": [
+         "",
+         [
+          "ecs.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "logs.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "api.ecr.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          {
+           "Ref": "AWS::AccountId"
+          },
+          ".dkr.ecr.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "s3.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "states.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       }
+      ],
+      "Users": [
+       "github-runners-test/ECS Spot/Auto Scaling Group",
+       "github-runners-test/ECS Non-Spot/Auto Scaling Group",
+       "github-runners-test/ECS ARM64/Auto Scaling Group",
+       "github-runners-test/ECS Windows/Auto Scaling Group",
+       "github-runners-test/EC2 Linux/Instance Profile",
+       "github-runners-test/EC2 Linux 2/Instance Profile",
+       "github-runners-test/EC2 Spot Linux/Instance Profile",
+       "github-runners-test/EC2 Linux arm64/Instance Profile",
+       "github-runners-test/EC2 Windows/Instance Profile"
+      ]
+     },
+     {
+      "Subnet": {
+       "Ref": "VpcPublicSubnet1Subnet5C2D37C4"
+      },
+      "SecurityGroups": [
+       {
+        "Fn::GetAtt": [
+         "SGADB53937",
+         "GroupId"
+        ]
+       }
+      ],
+      "AssignPublicIp": "true",
+      "Hosts": [
+       {
+        "Fn::Join": [
+         "",
+         [
+          "logs.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "api.ecr.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          {
+           "Ref": "AWS::AccountId"
+          },
+          ".dkr.ecr.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "s3.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       }
+      ],
+      "Users": [
+       "github-runners-test/Fargate/task",
+       "github-runners-test/Fargate-x64-spot subnet 2/task",
+       "github-runners-test/Fargate-arm64/task",
+       "github-runners-test/Fargate-arm64-spot/task",
+       "github-runners-test/Fargate-Windows/task"
+      ]
+     },
+     {
+      "Subnet": {
+       "Ref": "VpcPublicSubnet2Subnet691E08A3"
+      },
+      "SecurityGroups": [
+       {
+        "Fn::GetAtt": [
+         "SGADB53937",
+         "GroupId"
+        ]
+       }
+      ],
+      "AssignPublicIp": "true",
+      "Hosts": [
+       {
+        "Fn::Join": [
+         "",
+         [
+          "logs.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "api.ecr.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          {
+           "Ref": "AWS::AccountId"
+          },
+          ".dkr.ecr.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       },
+       {
+        "Fn::Join": [
+         "",
+         [
+          "s3.",
+          {
+           "Ref": "AWS::Region"
+          },
+          ".",
+          {
+           "Ref": "AWS::URLSuffix"
+          }
+         ]
+        ]
+       }
+      ],
+      "Users": [
+       "github-runners-test/Fargate/task",
+       "github-runners-test/Fargate-x64-spot subnet 1/task",
+       "github-runners-test/Fargate-arm64/task",
+       "github-runners-test/Fargate-arm64-spot/task",
+       "github-runners-test/Fargate-Windows/task"
+      ]
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
   }
  },
  "Outputs": {
