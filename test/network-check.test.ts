@@ -179,6 +179,12 @@ describe('NetworkCheck handler', () => {
     Users: ['test/Provider'],
   };
 
+  const context = {
+    logGroupName: '/aws/lambda/check',
+    logStreamName: '2026/11/29/[$LATEST]abc',
+    getRemainingTimeInMillis: () => 15 * 60_000,
+  } as AWSLambda.Context;
+
   function console_(...lines: string[]) {
     return { Output: Buffer.from(lines.join('\n')).toString('base64') };
   }
@@ -216,7 +222,7 @@ describe('NetworkCheck handler', () => {
       'CDKGHR NETWORK CHECK DONE',
     ));
 
-    await handler(event([target]), { logGroupName: '/aws/lambda/check', logStreamName: '2026/11/29/[$LATEST]abc' } as AWSLambda.Context);
+    await handler(event([target]), context);
 
     expect(customResourceRespond).toHaveBeenCalledWith(expect.anything(), 'SUCCESS', 'OK', 'NetworkCheck', {});
     const run = mockEc2Send.mock.calls.find(c => c[0].constructor.name === 'RunInstancesCommand');
@@ -232,7 +238,7 @@ describe('NetworkCheck handler', () => {
       'CDKGHR NETWORK CHECK DONE',
     ));
 
-    await handler(event([target]), { logGroupName: '/aws/lambda/check', logStreamName: '2026/11/29/[$LATEST]abc' } as AWSLambda.Context);
+    await handler(event([target]), context);
 
     expect(customResourceRespond).toHaveBeenCalledWith(expect.anything(), 'FAILED',
       'Network check failed. Add the missing VPC endpoints, NAT gateway, security group rules or NACL rules, or skip it with ' +
@@ -259,18 +265,28 @@ describe('NetworkCheck handler', () => {
       }
     });
 
-    await handler(event(Array(50).fill(target)), { logGroupName: 'group', logStreamName: 'stream' } as AWSLambda.Context);
+    await handler(event(Array(50).fill(target)), context);
 
     expect(customResourceRespond).toHaveBeenCalledWith(expect.anything(), 'SUCCESS', 'OK', 'NetworkCheck', {});
     expect(id).toBe(50);
     expect(maxRunning).toBe(20);
   });
 
+  test('stops launching when out of time', async () => {
+    mockEc2(console_());
+
+    await handler(event([target]), { ...context, getRemainingTimeInMillis: () => 60_000 });
+
+    expect(customResourceRespond).toHaveBeenCalledWith(expect.anything(), 'FAILED',
+      expect.stringContaining('Unable to check: Error: Ran out of time, too many subnets and security groups to check.'), 'NetworkCheck', {});
+    expect(mockEc2Send.mock.calls.some(c => c[0].constructor.name === 'RunInstancesCommand')).toBe(false);
+  });
+
   test('rollback passes without checking', async () => {
     mockCfnSend.mockResolvedValue({ Stacks: [{ StackStatus: 'UPDATE_ROLLBACK_IN_PROGRESS' }] });
     mockEc2(console_());
 
-    await handler(event([target]), { logGroupName: '/aws/lambda/check', logStreamName: '2026/11/29/[$LATEST]abc' } as AWSLambda.Context);
+    await handler(event([target]), context);
 
     expect(customResourceRespond).toHaveBeenCalledWith(expect.anything(), 'SUCCESS', 'OK', 'NetworkCheck', {});
     expect(mockEc2Send).not.toHaveBeenCalled();
@@ -288,7 +304,7 @@ describe('NetworkCheck handler', () => {
       }
     });
 
-    await handler(event([target]), { logGroupName: '/aws/lambda/check', logStreamName: '2026/11/29/[$LATEST]abc' } as AWSLambda.Context);
+    await handler(event([target]), context);
 
     expect(customResourceRespond).toHaveBeenCalledWith(expect.anything(), 'FAILED',
       expect.stringContaining('Unable to check: UnauthorizedOperation: not allowed.'), 'NetworkCheck', {});

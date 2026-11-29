@@ -22412,7 +22412,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
      },
-     "S3Key": "bfe1dc5a524b7e876c0919d4a558e38627b3f3d4644ed2c1589b41020d5f93d7.zip"
+     "S3Key": "f9bd6d9df9723b58679c31a88e184aef5def3ad75fe8091d3d04dabff94812ac.zip"
     },
     "Description": "Custom resource handler that checks runners can reach AWS services from their VPC",
     "Environment": {

@@ -112,13 +112,17 @@ async function probe(target: NetworkCheckTarget, ami: string, stackId: string): 
   throw new Error(`Network check instance ${instanceId} in ${target.Subnet} didn't report back in time`);
 }
 
-async function probeAll(targets: NetworkCheckTarget[], ami: string, stackId: string) {
+async function probeAll(targets: NetworkCheckTarget[], ami: string, stackId: string, context: AWSLambda.Context) {
   const results: PromiseSettledResult<string[]>[] = [];
   let next = 0;
   const worker = async () => {
     while (next < targets.length) {
       const i = next++;
       try {
+        // a probe can take over 5 minutes and a timeout would leave CloudFormation waiting for an hour
+        if (context.getRemainingTimeInMillis() < 7 * 60_000) {
+          throw new Error('Ran out of time, too many subnets and security groups to check');
+        }
         results[i] = { status: 'fulfilled', value: await probe(targets[i], ami, stackId) };
       } catch (reason) {
         results[i] = { status: 'rejected', reason };
@@ -177,7 +181,7 @@ export async function handler(event: AWSLambda.CloudFormationCustomResourceEvent
 
     let results: PromiseSettledResult<string[]>[];
     try {
-      results = await probeAll(targets, ami, event.StackId);
+      results = await probeAll(targets, ami, event.StackId, context);
     } finally {
       await terminateAll(event.StackId);
     }
