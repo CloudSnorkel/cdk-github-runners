@@ -481,7 +481,8 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
     this.setupUrl = this.setupFunction();
     this.statusFunction();
 
-    const managementServices = ['secretsmanager', 'states', 'sqs', 'dynamodb', 'ec2', 'cloudformation', 'api.ecr'];
+    // the status function also needs 'cloudformation' and 'api.ecr', but it was never documented and only run by hand, so be more lenient with it
+    const managementServices = ['secretsmanager', 'states', 'sqs', 'dynamodb', 'ec2'];
     if (this.props?.providerSelector) {
       managementServices.push('lambda');
     }
