@@ -3,6 +3,7 @@ import { aws_ec2 as ec2, aws_iam as iam, aws_lambda as lambda } from 'aws-cdk-li
 import { Construct, IConstruct } from 'constructs';
 import { ReservedTags } from './lambda-common';
 import { NetworkCheckFunction } from './network-check-function';
+import { NetworkCheckTarget } from './network-check.lambda';
 import { singletonLogGroup, SingletonLogType } from './utils';
 
 /**
@@ -30,14 +31,6 @@ export interface NetworkCheckProps {
    * @default subnet default
    */
   readonly assignPublicIp?: boolean;
-}
-
-interface Target {
-  readonly subnet: string;
-  readonly securityGroups: string[];
-  readonly assignPublicIp?: boolean;
-  readonly services: Set<string>;
-  readonly users: Set<string>;
 }
 
 /**
@@ -119,7 +112,7 @@ class NetworkCheckAspect implements cdk.IAspect {
 }
 
 class NetworkChecker extends Construct {
-  private readonly targets = new Map<string, Target>();
+  private readonly targets = new Map<string, NetworkCheckTarget>();
   private readonly resource: cdk.CustomResource;
 
   constructor(scope: Construct, id: string) {
@@ -166,13 +159,7 @@ class NetworkChecker extends Construct {
       resourceType: 'Custom::NetworkCheck',
       properties: {
         Targets: cdk.Lazy.any({
-          produce: () => [...this.targets.values()].map(target => ({
-            Subnet: target.subnet,
-            SecurityGroups: target.securityGroups,
-            AssignPublicIp: target.assignPublicIp,
-            Hosts: [...target.services].map(service => `${service}.${cdk.Aws.REGION}.${cdk.Aws.URL_SUFFIX}`),
-            Users: [...target.users],
-          })),
+          produce: () => [...this.targets.values()],
         }),
       },
     });
@@ -187,11 +174,17 @@ class NetworkChecker extends Construct {
       const key = [subnet, allOutbound ? 'all' : securityGroups.join(','), props.assignPublicIp].join('|');
       let target = this.targets.get(key);
       if (!target) {
-        target = { subnet, securityGroups, assignPublicIp: props.assignPublicIp, services: new Set(), users: new Set() };
+        target = { Subnet: subnet, SecurityGroups: securityGroups, AssignPublicIp: props.assignPublicIp?.toString(), Hosts: [], Users: [] };
         this.targets.set(key, target);
       }
-      props.services.forEach(service => target!.services.add(service));
-      target.users.add(dependent.node.path);
+      for (const host of props.services.map(service => `${service}.${cdk.Aws.REGION}.${cdk.Aws.URL_SUFFIX}`)) {
+        if (!target.Hosts.includes(host)) {
+          target.Hosts.push(host);
+        }
+      }
+      if (!target.Users.includes(dependent.node.path)) {
+        target.Users.push(dependent.node.path);
+      }
     }
 
     dependent.node.addDependency(this.resource);

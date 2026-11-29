@@ -72,9 +72,9 @@ describe('NetworkCheck construct', () => {
     // CodeBuild shares 2 private subnets, Fargate uses 2 public subnets
     expect(targets).toHaveLength(4);
     expect(targets[0].Users).toEqual(['test/CodeBuild 1/CodeBuild', 'test/CodeBuild 2/CodeBuild']);
-    expect(targets[0].AssignPublicIp).toBe(false);
+    expect(targets[0].AssignPublicIp).toBe('false');
     expect(targets[2].Users).toEqual(['test/Fargate/task']);
-    expect(targets[2].AssignPublicIp).toBe(true);
+    expect(targets[2].AssignPublicIp).toBe('true');
 
     template.hasResource('AWS::CodeBuild::Project', {
       DependsOn: Match.arrayWith([Match.stringLikeRegexp('NetworkCheck')]),

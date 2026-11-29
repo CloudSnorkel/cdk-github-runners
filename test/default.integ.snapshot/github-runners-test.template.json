@@ -22701,7 +22701,7 @@
         ]
        }
       ],
-      "AssignPublicIp": true,
+      "AssignPublicIp": "true",
       "Hosts": [
        {
         "Fn::Join": [
@@ -22787,7 +22787,7 @@
         ]
        }
       ],
-      "AssignPublicIp": true,
+      "AssignPublicIp": "true",
       "Hosts": [
        {
         "Fn::Join": [

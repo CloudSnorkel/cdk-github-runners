@@ -18,11 +18,13 @@ const ssm = new SSMClient();
 
 /**
  * One instance is launched per target. See NetworkCheck in network-check.ts.
+ *
+ * @internal
  */
-interface Target {
+export interface NetworkCheckTarget {
   readonly Subnet: string;
   readonly SecurityGroups: string[];
-  readonly AssignPublicIp?: 'true' | 'false'; // CloudFormation turns booleans into strings
+  readonly AssignPublicIp?: string; // 'true' or 'false', as CloudFormation turns booleans into strings anyway
   readonly Hosts: string[];
   readonly Users: string[];
 }
@@ -45,7 +47,7 @@ echo "${MARKER} DONE" > /dev/console
 `;
 }
 
-async function launch(target: Target, ami: string, stackId: string) {
+async function launch(target: NetworkCheckTarget, ami: string, stackId: string) {
   for (const instanceType of INSTANCE_TYPES) {
     try {
       const result = await ec2.send(new RunInstancesCommand({
@@ -85,7 +87,7 @@ async function launch(target: Target, ami: string, stackId: string) {
 /**
  * Returns the hosts the target can't reach.
  */
-async function probe(target: Target, ami: string, stackId: string): Promise<string[]> {
+async function probe(target: NetworkCheckTarget, ami: string, stackId: string): Promise<string[]> {
   const instanceId = await launch(target, ami, stackId);
   console.log({
     notice: 'Launched network check instance',
@@ -110,7 +112,7 @@ async function probe(target: Target, ami: string, stackId: string): Promise<stri
   throw new Error(`Network check instance ${instanceId} in ${target.Subnet} didn't report back in time`);
 }
 
-async function probeAll(targets: Target[], ami: string, stackId: string) {
+async function probeAll(targets: NetworkCheckTarget[], ami: string, stackId: string) {
   const results: PromiseSettledResult<string[]>[] = [];
   let next = 0;
   const worker = async () => {
@@ -168,7 +170,7 @@ export async function handler(event: AWSLambda.CloudFormationCustomResourceEvent
       return;
     }
 
-    const targets = event.ResourceProperties.Targets as Target[];
+    const targets = event.ResourceProperties.Targets as NetworkCheckTarget[];
     const ami = (await ssm.send(new GetParameterCommand({
       Name: '/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64',
     }))).Parameter!.Value!;
