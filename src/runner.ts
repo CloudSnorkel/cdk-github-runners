@@ -7,6 +7,7 @@ import {
   aws_cloudwatch as cloudwatch,
   aws_ec2 as ec2,
   aws_iam as iam,
+  aws_kms as kms,
   aws_lambda as lambda,
   aws_lambda_event_sources as lambda_event_sources,
   aws_logs as logs,
@@ -482,7 +483,7 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
     this.statusFunction();
 
     // the status function also needs 'cloudformation' and 'api.ecr', but it was never documented and only run by hand, so be more lenient with it
-    const managementServices = ['secretsmanager', 'states', 'sqs', 'dynamodb', 'ec2'];
+    const managementServices = ['secretsmanager', 'states', 'sqs', 'dynamodb', 'ec2', 'kms'];
     if (this.props?.providerSelector) {
       managementServices.push('lambda');
     }
@@ -490,13 +491,31 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
   }
 
   private stateMachine(props?: GitHubRunnersProps) {
+    // runners decrypt the JIT config themselves, so it can't be read from the execution history, the instance, the task, or the build
+    const jitConfigKey = new kms.Key(this, 'JIT Config Key', {
+      description: 'Encrypts the JIT config of GitHub Actions runners',
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      pendingWindow: cdk.Duration.days(7),
+    });
+    // in the key policy so runners can decrypt before the state machine starts sending encrypted configs
+    const runners = [...this.extractUniqueSubProviders()];
+    if (runners.length > 0) {
+      jitConfigKey.addToResourcePolicy(new iam.PolicyStatement({
+        principals: runners.map(provider => provider.grantPrincipal.grantPrincipal),
+        actions: ['kms:Decrypt'],
+        resources: ['*'],
+      }));
+    }
+    const tokenRetriever = this.tokenRetriever();
+    jitConfigKey.grantEncrypt(tokenRetriever);
+
     // runs after the config is selected so it can check the selected config against the GitHub setup, and fail before any provider starts an
     // instance, a build, or a task
     const tokenRetrieverTask = new stepfunctions_tasks.LambdaInvoke(
       this,
       'Get Runner Token',
       {
-        lambdaFunction: this.tokenRetriever(),
+        lambdaFunction: tokenRetriever,
         payloadResponseOnly: true,
         resultPath: '$.runner',
         payload: stepfunctions.TaskInput.fromObject(<TokenRetrieverInput>{
@@ -507,6 +526,7 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
           group: stepfunctions.JsonPath.stringAt('$.providerParams.runnerGroup'),
           labels: stepfunctions.JsonPath.stringAt('$.labels'),
           defaultLabels: stepfunctions.JsonPath.listAt('$.providerParams.defaultLabels'),
+          jitConfigKey: jitConfigKey.keyArn,
         }),
       },
     );
@@ -731,6 +751,10 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
         encryptionConfiguration: new stepfunctions.AwsOwnedEncryptionConfiguration(),
       },
     );
+
+    // providers must be able to decrypt before the state machine sends them encrypted JIT configs. ECS and Fargate are referenced by task
+    // definition family and not revision, so nothing else makes the state machine wait for their new command.
+    stateMachine.node.addDependency(...runners);
 
     stateMachine.grantRead(this.idleReaperFunction);
     stateMachine.grantExecution(this.idleReaperFunction, 'states:StopExecution');

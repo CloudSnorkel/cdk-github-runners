@@ -28,6 +28,7 @@ const RESOURCE_TYPES: Record<string, 'encrypted' | string> = {
   'AWS::ImageBuilder::ContainerRecipe': 'build instance only, the image goes to the encrypted repository',
   'AWS::ImageBuilder::DistributionConfiguration': 'AMIs are encrypted by their recipe',
   'AWS::Lambda::Function': 'environment holds no secrets',
+  'AWS::KMS::Key': 'no data at rest',
   'AWS::CloudWatch::Dashboard': 'no data at rest',
   'AWS::Logs::MetricFilter': 'no data at rest',
   'AWS::Logs::QueryDefinition': 'no data at rest',

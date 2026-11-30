@@ -152,7 +152,7 @@ export class LambdaRunnerProvider extends BaseProvider implements IRunnerProvide
         Parameters: {
           'FunctionName.$': p('functionArn'),
           'Payload': {
-            'jitConfig.$': RUNNER_INPUT.jitConfig,
+            'encryptedJitConfig.$': RUNNER_INPUT.encryptedJitConfig,
             'runnerName.$': RUNNER_INPUT.name,
             'label.$': RUNNER_INPUT.labels,
             'githubDomain.$': RUNNER_INPUT.domain,

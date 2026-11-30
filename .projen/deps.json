@@ -25,6 +25,10 @@
       "type": "build"
     },
     {
+      "name": "@aws-sdk/client-kms",
+      "type": "build"
+    },
+    {
       "name": "@aws-sdk/client-lambda",
       "type": "build"
     },

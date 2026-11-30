@@ -23,6 +23,11 @@ export const ACKNOWLEDGED_FINDINGS: AcknowledgedFinding[] = [
     reason: 'Permissions are added with CDK grants and scoped to our own resources where the API allows it.',
   },
   {
+    rules: ['KMS5', 'KMSBackingKeyRotationEnabled'],
+    paths: ['runners/runners/JIT Config Key/**'],
+    reason: 'Only encrypts JIT configs that are used within minutes.',
+  },
+  {
     rules: ['IAM4'],
     reason: 'AWS managed policies for Lambda logging and VPC access, SSM, and Image Builder instances.',
   },
