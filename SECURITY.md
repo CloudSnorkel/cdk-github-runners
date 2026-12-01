@@ -1,15 +1,15 @@
 # Security
 
-We care about security. This project was designed from day one to run your CI as securely as possible, and we try and keep it that way.
+We care about security. This project was designed from day one to run your CI as securely as possible, and we try to keep it that way.
 
 ## How It Works
 
 * **Ephemeral runners.** Every job gets a new runner that is registered for that one job and removed when it's done. A runner that fails or never gets a job is also removed from GitHub, and its instance, task, or build is stopped. Nothing a job does carries over to other jobs. ECS and Lambda are the exception, as they can run different jobs on the same instance or execution environment. See [job isolation](#job-isolation).
 * **No GitHub API access.** Runners don't get the GitHub app private key or any GitHub token. Only the management functions can read the secrets in Secrets Manager. Jobs only get what GitHub itself gives every job, like `GITHUB_TOKEN`.
 * **JIT tokens.** Runners are registered with [just-in-time configurations](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions#using-just-in-time-runners). A JIT config can only register one runner, which runs a single job and is then removed. On its way to the runner it passes through Step Functions and the provider (user data, build or task environment), where it could be intercepted. So it's encrypted with a KMS key that only the runner roles are granted, and only the runner itself decrypts it.
-* **Signed webhooks.** The webhook URL is public, but every request is checked against the webhook secret before anything starts. You can also limit it to GitHub's webhook IPs, or to a VPC for GitHub Enterprise Server, with [`webhookAccess`](https://ghr.cloudsnorkel.com/api/GitHubRunnersProps#webhookAccess). The setup URL only works with a one-time token, which is cleared once setup is done.
+* **Signed webhooks.** The webhook URL is public, but every request is checked against the webhook secret before anything starts. You can also limit it to GitHub's webhook IPs, or to a VPC for GitHub Enterprise Server, with [`webhookAccess`](https://ghr.cloudsnorkel.com/api/GitHubRunnersProps#webhookAccess). The setup URL only works with a temporary token, which is cleared once setup is done.
 * **Your account only.** Everything runs in your AWS account. Nothing is sent to us. Nothing is pulled from us.
-* **Up-to-date images.** All runner images are built in your account and are updated periodically to be kept secure.
+* **Up-to-date images.** All runner images are built in your account and are rebuilt weekly by default to pick up security updates.
 * **Secure by default.** Whenever possible, we pick the most secure option for you (e.g. IMDSv2). There is no need to tweak configurations to get a secure setup.
 * **Scoped permissions.** Management functions only get the permissions they need to manage runners and avoid `*` permissions as much as possible. Runners get only the bare minimum of permissions they need to run jobs.
 * **Compliance.** Further tightening like encryption with CMK, usually required by compliance standards, is possible with the [`Compliance`](https://ghr.cloudsnorkel.com/guide/compliance) class.
@@ -29,10 +29,10 @@ These are by design and are not considered vulnerabilities:
 
 ## Job Isolation
 
-Every job gets a new runner, but not every provider gives every job its own machine. EC2, CodeBuild, and Fargate run each job on its own instance, build, or task. ECS and Lambda can run different jobs on the same machine, so jobs that can run on the same ECS cluster or Lambda function should be treated as one trust boundary.
+Every job gets a new runner, but not every provider gives every job its own machine. EC2, CodeBuild, Fargate, and Lambda MicroVM run each job on its own instance, build, task, or MicroVM. ECS and Lambda can run different jobs on the same machine, so jobs that can run on the same ECS cluster or Lambda function should be treated as one trust boundary.
 
 * **ECS** runs jobs as containers on a shared cluster of long-lived instances. With [`dockerInDocker`](https://ghr.cloudsnorkel.com/api/EcsRunnerProviderProps#dockerInDocker) enabled, which is the default for Linux, runner containers are privileged. A job running in a privileged container can take over the instance. From there it can access other jobs running on the same instance, and leave processes behind that affect jobs that run on it later. If you bring your own [`capacityProvider`](https://ghr.cloudsnorkel.com/api/EcsRunnerProviderProps#capacityProvider), its launch template must also require IMDSv2 with a hop limit of 1, or even unprivileged jobs can take the instance role.
-* **Lambda** reuses execution environments between jobs. A job can leave processes behind that can access or affect later jobs running on the same function. We do clear up `/tmp` between jobs which is the only writable filesystem available.
+* **Lambda** reuses execution environments between jobs. A job can leave processes behind that can access or affect later jobs running on the same function. We clear `/tmp` between jobs, which is the only writable filesystem available.
 
 To keep jobs of different trust levels apart:
 
