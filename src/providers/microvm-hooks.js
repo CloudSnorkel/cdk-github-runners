@@ -31,22 +31,25 @@ function run(body) {
     spawn('aws', report, { stdio: 'inherit' }).on('close', () => process.exit(0));
   };
 
-  // the JIT config is too big for the run hook payload, so it waits for us in an SSM parameter only we know the name of
-  const getParameter = ['ssm', 'get-parameter', '--name', payload.jitConfigParameter, '--with-decryption', '--query', 'Parameter.Value', '--output', 'text'];
+  // the JIT config is too big for the run hook payload, so it waits for us in an SSM parameter only we know the name of.
+  // state machines from before it was encrypted send jitConfigParameter while deployment updates them.
+  const encrypted = !!payload.encryptedJitConfigParameter;
+  const parameter = encrypted ? payload.encryptedJitConfigParameter : payload.jitConfigParameter;
+  const getParameter = ['ssm', 'get-parameter', '--name', parameter, '--with-decryption', '--query', 'Parameter.Value', '--output', 'text'];
   execFile('aws', getParameter, (error, jitConfig) => {
     if (error) {
       done('Runner.Error', `Unable to get JIT config: ${error.message}`);
       return;
     }
 
-    aws('ssm', 'delete-parameter', '--name', payload.jitConfigParameter);
+    aws('ssm', 'delete-parameter', '--name', parameter);
 
     // the hook server is root, but jobs should run as the runner user
     const runnerCmd = [
       '--preserve-env=AWS_REGION',
       '-H',
       '-u', 'runner',
-      'bash', '/runner.sh', JSON.stringify({ ...payload, jitConfig: jitConfig.trim() })
+      'bash', '/runner.sh', JSON.stringify({ ...payload, [encrypted ? 'encryptedJitConfig' : 'jitConfig']: jitConfig.trim() })
     ];
     const runner = spawn('sudo', runnerCmd, { stdio: 'inherit', cwd: '/home/runner' });
 

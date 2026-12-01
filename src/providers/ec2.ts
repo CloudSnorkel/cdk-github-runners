@@ -37,8 +37,6 @@ import { isGpuInstanceType, MINIMAL_EC2_SSM_SESSION_MANAGER_POLICY_STATEMENT } f
 const linuxUserDataTemplate = `#!/bin/bash
 trap 'sleep 10; poweroff' EXIT # give cloudwatch agent 10 seconds to upload logs and ALWAYS poweroff on any type of exit
 
-set -x -o pipefail
-
 echo -n "{}" > /tmp/task-token # aws cli reads --task-token from here so set -x doesn't log it
 chmod 600 /tmp/task-token
 
@@ -47,10 +45,13 @@ runnerNamePath="{}"
 githubDomainPath="{}"
 ownerPath="{}"
 repoPath="{}"
-export ACTIONS_RUNNER_INPUT_JITCONFIG="{}" # run.sh reads --jitconfig from here so set -x doesn't log it
+encryptedJitConfig="{}"
 labels="{}"
 export AWS_REGION="{}" # so aws calls don't need IMDS to find the region
 export AWS_RETRY_MODE=standard # better retry
+export ACTIONS_RUNNER_INPUT_JITCONFIG=$(for c in $encryptedJitConfig; do aws kms decrypt --query Plaintext --output text --ciphertext-blob "$c"; done | tr -d '\\n') # run.sh reads --jitconfig from here so set -x doesn't log it
+
+set -x -o pipefail # after the secrets above or set -x would log them
 touch /var/log/runner.log
 
 heartbeat () {
@@ -129,10 +130,11 @@ $runnerNamePath="{}"
 $githubDomainPath="{}"
 $ownerPath="{}"
 $repoPath="{}"
-$jitConfig="{}"
+$encryptedJitConfig="{}"
 $labels="{}"
 $Env:AWS_REGION = "{}"  # so aws calls don't need IMDS to find the region
 $Env:AWS_RETRY_MODE = "standard"  # better retry
+$jitConfig = ($encryptedJitConfig -split ' ' | ForEach-Object { aws kms decrypt --query Plaintext --output text --ciphertext-blob $_ }) -join ''
 
 # EC2Launch only starts ssm agent after user data is done, so we need to start it ourselves (it is disabled by default)
 Set-Service -StartupType Manual AmazonSSMAgent
@@ -396,7 +398,7 @@ export class Ec2RunnerProvider extends BaseProvider implements IRunnerProvider, 
           'UserData.$': 'States.Base64Encode(States.Format(' +
             `States.ArrayGetItem(States.Array($ec2UserDataLinux, $ec2UserDataWindows), ${p('userDataTemplateIdx')}), ` +
             `$$.Task.Token, ${p('logGroupName')}, ${RUNNER_INPUT.name}, ${RUNNER_INPUT.domain}, ${RUNNER_INPUT.owner}, ${RUNNER_INPUT.repo}, ` +
-            `${RUNNER_INPUT.jitConfig}, ${RUNNER_INPUT.labels}, '${cdk.Aws.REGION}'))`,
+            `${RUNNER_INPUT.encryptedJitConfig}, ${RUNNER_INPUT.labels}, '${cdk.Aws.REGION}'))`,
           'InstanceInitiatedShutdownBehavior': 'terminate',
           'IamInstanceProfile': {
             'Arn.$': p('instanceProfileArn'),
@@ -569,7 +571,7 @@ export class Ec2RunnerProvider extends BaseProvider implements IRunnerProvider, 
       requireNetworkCheck(this.instanceProfile, {
         subnetIds: this.subnets.map(subnet => subnet.subnetId),
         securityGroups: this.securityGroups,
-        services: ['states', 'logs'],
+        services: ['states', 'logs', 'kms'],
       });
     }
 

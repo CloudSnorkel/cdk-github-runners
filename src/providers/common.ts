@@ -483,7 +483,7 @@ export function isParameterizedRunnerProvider(provider: IConstruct): provider is
  * @internal
  */
 export const RUNNER_INPUT = {
-  jitConfig: '$.runner.jitConfig',
+  encryptedJitConfig: '$.runner.encryptedJitConfig',
   name: '$$.Execution.Name',
   labels: '$.labels',
   domain: '$.runner.domain',
@@ -553,13 +553,27 @@ export type AnyRunnerConfig = RunnerConfig | DistributedRunnerConfig;
  */
 export function runnerEnvironment(format: (name: string, value: string) => any): any[] {
   return [
-    format('RUNNER_JIT_CONFIG', RUNNER_INPUT.jitConfig),
+    format('RUNNER_ENCRYPTED_JIT_CONFIG', RUNNER_INPUT.encryptedJitConfig),
     format('RUNNER_NAME', RUNNER_INPUT.name),
     format('RUNNER_LABEL', RUNNER_INPUT.labels),
     format('GITHUB_DOMAIN', RUNNER_INPUT.domain),
     format('OWNER', RUNNER_INPUT.owner),
     format('REPO', RUNNER_INPUT.repo),
   ];
+}
+
+/**
+ * Decrypts the JIT config into `RUNNER_JIT_CONFIG`, one KMS chunk at a time. It's encrypted so only the runner can read it, and not anyone who can read the execution
+ * history, the task, or the build. State machines from before it was encrypted send `RUNNER_JIT_CONFIG` as-is while deployment updates them.
+ *
+ * @internal
+ */
+export function decryptJitConfigCommand({ windows = false } = {}): string {
+  const decrypt = `aws kms decrypt --region ${cdk.Aws.REGION} --query Plaintext --output text --ciphertext-blob`;
+  if (windows) {
+    return `if (-not $Env:RUNNER_JIT_CONFIG) { $Env:RUNNER_JIT_CONFIG = ($Env:RUNNER_ENCRYPTED_JIT_CONFIG -split ' ' | ForEach-Object { ${decrypt} $_ }) -join '' }`;
+  }
+  return `RUNNER_JIT_CONFIG=\${RUNNER_JIT_CONFIG:-$(for c in $RUNNER_ENCRYPTED_JIT_CONFIG; do ${decrypt} "$c"; done | tr -d '\\n')}`;
 }
 
 /**

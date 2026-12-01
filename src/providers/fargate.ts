@@ -5,6 +5,7 @@ import { Construct } from 'constructs';
 import {
   Architecture,
   BaseProvider,
+  decryptJitConfigCommand,
   IRunnerProvider,
   IRunnerProviderStatus,
   Os,
@@ -182,6 +183,7 @@ export function ecsRunCommand(os: Os, dind: boolean): string[] {
       `${dindCommand}
         cd /home/runner &&
         ./job-reporter.sh "$RUNNER_NAME" &&
+        ${decryptJitConfigCommand()} &&
         ./run.sh --jitconfig "$RUNNER_JIT_CONFIG" &&
         STATUS=$(grep -Phors "finish job request for job [0-9a-f-]+ with result: .*" _diag | tail -n1 | awk '{print $NF}') &&
         if [ -n "$STATUS" ]; then echo CDKGHA JOB DONE "$RUNNER_LABEL" "$STATUS"; fi`,
@@ -191,6 +193,7 @@ export function ecsRunCommand(os: Os, dind: boolean): string[] {
       'powershell', '-Command',
       `cd \\actions ;
         & ./job-reporter.ps1 "$Env:RUNNER_NAME" ;
+        ${decryptJitConfigCommand({ windows: true })} ;
         ./run.cmd --jitconfig "$Env:RUNNER_JIT_CONFIG" ;
         $STATUS = Select-String -Path './_diag/*.log' -Pattern 'finish job request for job [0-9a-f\\-]+ with result: (.*)' | %{$_.Matches.Groups[1].Value} | Select-Object -Last 1 ;
         if ($STATUS) { echo "CDKGHA JOB DONE $Env:RUNNER_LABEL $STATUS" }`,
@@ -596,7 +599,7 @@ export class FargateRunnerProvider extends BaseProvider implements IRunnerProvid
       requireNetworkCheck(this.task, {
         subnetIds: this.subnetIds(),
         securityGroups: this.securityGroups,
-        services: ['logs', ...ECR_PULL_SERVICES],
+        services: ['logs', 'kms', ...ECR_PULL_SERVICES],
         assignPublicIp: this.assignPublicIp,
       });
     }

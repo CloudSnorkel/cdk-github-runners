@@ -1,3 +1,4 @@
+import { EncryptCommand, KMSClient } from '@aws-sdk/client-kms';
 import type { Octokit } from '@octokit/rest' with { 'resolution-mode': 'import' };
 import { getOctokit, RunnerLevel } from './lambda-github';
 import { RunnerConfigurationError, StepFunctionLambdaInput } from './lambda-helpers';
@@ -20,7 +21,11 @@ export interface TokenRetrieverInput extends StepFunctionLambdaInput {
   readonly labels: string;
   /** labels config.sh used to add on its own, empty when the provider turned them off. see runnerDefaultLabels() */
   readonly defaultLabels: string[];
+  /** KMS key to encrypt the JIT config with, so only the runner can read it. older state machines don't send it during deployment */
+  readonly jitConfigKey?: string;
 }
+
+const kms = new KMSClient();
 
 export async function handler(event: TokenRetrieverInput) {
   try {
@@ -51,6 +56,20 @@ export async function handler(event: TokenRetrieverInput) {
     } else {
       const groupId = await getRunnerGroupId(octokit, event.owner, event.group);
       jitConfig = await getJitConfigForOrg(octokit, event.owner, event.runnerName, labels, groupId);
+    }
+    if (event.jitConfigKey) {
+      // KMS encrypts up to 4KB at a time. aws kms decrypt prints each chunk as base64, and chunks are a multiple of 3 bytes so there is no
+      // padding in the middle. runners join them to get back the same config.
+      const plaintext = Buffer.from(jitConfig, 'base64');
+      const chunks: string[] = [];
+      for (let i = 0; i < plaintext.length; i += 4095) {
+        const encrypted = await kms.send(new EncryptCommand({ KeyId: event.jitConfigKey, Plaintext: plaintext.subarray(i, i + 4095) }));
+        chunks.push(Buffer.from(encrypted.CiphertextBlob!).toString('base64'));
+      }
+      return {
+        domain: githubSecrets.domain,
+        encryptedJitConfig: chunks.join(' '),
+      };
     }
     return {
       domain: githubSecrets.domain,

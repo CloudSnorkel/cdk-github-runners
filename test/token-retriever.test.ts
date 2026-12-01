@@ -4,6 +4,14 @@ jest.mock('../src/lambda-github', () => ({
   getOctokit: (...args: unknown[]) => mockGetOctokit(...args),
 }));
 
+// "encrypts" by returning the plaintext so the test can check what runners would get back
+const mockKmsSend = jest.fn().mockImplementation(async (command: any) => ({ CiphertextBlob: command.input.Plaintext }));
+
+jest.mock('@aws-sdk/client-kms', () => ({
+  KMSClient: jest.fn(() => ({ send: (...args: unknown[]) => mockKmsSend(...args) })),
+  EncryptCommand: jest.fn((input: unknown) => ({ input })),
+}));
+
 // Import handler after mocks are set up
 import { handler } from '../src/token-retriever.lambda';
 
@@ -265,5 +273,25 @@ describe('Runner JIT config', () => {
     expect(github.octokit.rest.actions.generateRunnerJitconfigForRepo).toHaveBeenCalledWith(expect.objectContaining({
       labels: ['linux', 'x64', 'extra'],
     }));
+  });
+});
+
+describe('Encrypted JIT config', () => {
+  test('large JIT configs are encrypted in chunks that runners can join back', async () => {
+    const jitConfig = Buffer.alloc(9000, 'jit').toString('base64');
+    const octokit = createOctokit('repo');
+    octokit.octokit.rest.actions.generateRunnerJitconfigForRepo = jest.fn().mockResolvedValue({ data: { encoded_jit_config: jitConfig } });
+    mockGetOctokit.mockResolvedValue(octokit);
+
+    const result = await handler(createEvent({ jitConfigKey: 'key' })) as any;
+
+    expect(result.jitConfig).toBeUndefined();
+    expect(mockKmsSend).toHaveBeenCalledTimes(3);
+    for (const call of mockKmsSend.mock.calls) {
+      expect(call[0].input.KeyId).toBe('key');
+      expect(call[0].input.Plaintext.length).toBeLessThanOrEqual(4096);
+    }
+    // what each `aws kms decrypt --query Plaintext --output text` prints, joined
+    expect(result.encryptedJitConfig.split(' ').join('')).toBe(jitConfig);
   });
 });

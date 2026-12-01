@@ -43,7 +43,7 @@ const HOOK_PORT = 9000;
  */
 const runHookPayloadTemplate = JSON.stringify({
   taskToken: '{}',
-  jitConfigParameter: '{}',
+  encryptedJitConfigParameter: '{}',
   runnerName: '{}',
   label: '{}',
   githubDomain: '{}',
@@ -186,7 +186,7 @@ export class MicroVmRunnerProvider extends BaseProvider implements IRunnerProvid
         Resource: `arn:${cdk.Aws.PARTITION}:states:::aws-sdk:ssm:putParameter`,
         Arguments: {
           Name: '{% $states.input.jitConfigParameter.name %}',
-          Value: '{% $states.input.runner.jitConfig %}',
+          Value: '{% $states.input.runner.encryptedJitConfig %}',
           Type: 'SecureString',
           Tier: 'Advanced', // standard is limited to 4KB too, and has no expiration
           Policies: "{% $string([{'Type': 'Expiration', 'Version': '1.0', 'Attributes': {'Timestamp': $fromMillis($millis() + 15 * 60 * 1000)}}]) %}",
@@ -327,7 +327,7 @@ export class MicroVmRunnerProvider extends BaseProvider implements IRunnerProvid
       requireNetworkCheck(connector, {
         subnetIds,
         securityGroups: this.securityGroups,
-        services: ['states', 'ssm'],
+        services: ['states', 'ssm', 'kms'],
         assignPublicIp: false,
       });
     }

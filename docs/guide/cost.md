@@ -4,11 +4,12 @@ Runners only cost money while they run, but the infrastructure around them has a
 
 ## Fixed Cost
 
-With the default providers (CodeBuild, Fargate and Lambda), an idle installation costs roughly $3 a month.
+With the default providers (CodeBuild, Fargate and Lambda), an idle installation costs roughly $4 a month.
 
 | Resource | Cost |
 |----------|------|
 | 4 Secrets Manager secrets (webhook, GitHub, GitHub private key, setup) | $0.40 per secret per month, so $1.60 |
+| KMS key that encrypts runner JIT configs | $1 a month |
 | SQS polling by Lambda on the idle reaper and stolen runner queues | About 650,000 requests per queue a month at $0.40 per million, so $0.52 |
 | Webhook redelivery Lambda that runs every 5 minutes | About 8,600 invocations and 17,000 secret reads a month at $0.05 per 10,000, so $0.09 |
 | Weekly runner image rebuild for every image builder | A few minutes of CodeBuild for each build, about $0.005 a minute on the default small instance |
@@ -22,7 +23,7 @@ The rest of the infrastructure, like the Step Functions state machine, the other
 Every job pays for:
 
 * **The runner itself.** This is most of the cost. It's billed by the provider's own pricing: [CodeBuild](https://aws.amazon.com/codebuild/pricing/) per minute, [EC2](https://aws.amazon.com/ec2/pricing/on-demand/) per second, [Fargate](https://aws.amazon.com/fargate/pricing/) per vCPU and GB second, and [Lambda](https://aws.amazon.com/lambda/pricing/) per GB second. Runner start up time counts too.
-* **Orchestration.** One Step Functions execution with a handful of state transitions at $0.025 per 1,000, a few short Lambda invocations (webhook handler, token retriever, and the runner deleter if something fails), and a few SQS messages and DynamoDB writes used to stop idle runners and detect stolen runners. Together this is a fraction of a cent.
+* **Orchestration.** One Step Functions execution with a handful of state transitions at $0.025 per 1,000, a few short Lambda invocations (webhook handler, token retriever, and the runner deleter if something fails), a KMS request to encrypt the runner JIT config and another to decrypt it at $0.03 per 10,000, and a few SQS messages and DynamoDB writes used to stop idle runners and detect stolen runners. Together this is a fraction of a cent.
 * **Logs.** Runners and the Lambda functions log to CloudWatch. The orchestrator doesn't log unless you set [`logOptions`](/api/GitHubRunnersProps#logOptions), and then it logs every state with its input and output unless you lower [`level`](/api/LogOptions#level) or turn off [`includeExecutionData`](/api/LogOptions#includeExecutionData).
 
 A runner that starts but never gets a job, like when the job is canceled, is stopped after [`idleTimeout`](/api/GitHubRunnersProps#idleTimeout), which is 5 minutes by default.
@@ -55,9 +56,9 @@ A team runs 500 jobs a month on the default [`CodeBuildRunnerProvider`](/api/Cod
 
 * Runners: 500 jobs x 10 minutes x $0.005 = $25.00
 * Orchestration: 500 jobs x $0.35 / 1,000 = $0.18
-* Fixed cost: $1.60 for secrets + $0.52 for SQS polling + about $0.85 for redelivery checks, image rebuilds, ECR and logs = $2.97
+* Fixed cost: $1.60 for secrets + $1 for the KMS key + $0.52 for SQS polling + about $0.85 for redelivery checks, image rebuilds, ECR and logs = $3.97
 
-Total: about **$28.15** a month.
+Total: about **$29.15** a month.
 
 ### Example 2: Busy organization on EC2
 
@@ -67,9 +68,9 @@ An organization runs 4,000 jobs a month on the default [`Ec2RunnerProvider`](/ap
 * Storage: 4,000 jobs x 0.25 hours x 30 GB x $0.08 / 730 hours = $3.29
 * Public IPv4: 4,000 jobs x 0.25 hours x $0.005 = $5.00
 * Orchestration: 4,000 jobs x $0.35 / 1,000 = $1.40
-* Fixed cost: $1.60 for secrets + $0.52 for SQS polling + $0.09 for redelivery checks + about $0.20 for weekly AMI builds + about $1.50 for the AMI snapshot = $3.91
+* Fixed cost: $1.60 for secrets + $1 for the KMS key + $0.52 for SQS polling + $0.09 for redelivery checks + about $0.20 for weekly AMI builds + about $1.50 for the AMI snapshot = $4.91
 
-Total: about **$110** a month. With [`spot`](/api/Ec2RunnerProviderProps#spot), the instance cost usually drops by more than half.
+Total: about **$111** a month. With [`spot`](/api/Ec2RunnerProviderProps#spot), the instance cost usually drops by more than half.
 
 If the same runners are moved to private subnets, the NAT gateway adds $32.85 for the month. If every job downloads 500 MB of Docker images and packages, that's another 2,000 GB x $0.045 = $90.00, almost doubling the bill.
 
@@ -79,6 +80,6 @@ A repository runs 10,000 short lint and test jobs a month on the default [`Lambd
 
 * Runners: 10,000 jobs x 60 seconds x 2 GB x $0.0000166667 = $20.00
 * Orchestration: 10,000 jobs x $0.35 / 1,000 = $3.50
-* Fixed cost: $1.60 for secrets + $0.52 for SQS polling + about $0.85 for redelivery checks, image rebuilds, ECR and logs = $2.97
+* Fixed cost: $1.60 for secrets + $1 for the KMS key + $0.52 for SQS polling + about $0.85 for redelivery checks, image rebuilds, ECR and logs = $3.97
 
-Total: about **$26.47** a month.
+Total: about **$27.47** a month.

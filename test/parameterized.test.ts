@@ -192,7 +192,7 @@ describe('Parameterized providers', () => {
     expect(definition).not.toContain('"QueryLanguage":"JSONata","Resource":"arn:');
 
     // runner environment renders as name/value pairs, not name-arrays with integer values
-    expect(definition).toContain('{"Name":"RUNNER_JIT_CONFIG","Value.$":"$.runner.jitConfig"}');
+    expect(definition).toContain('{"Name":"RUNNER_ENCRYPTED_JIT_CONFIG","Value.$":"$.runner.encryptedJitConfig"}');
     expect(definition).toContain('"PlatformVersion":"LATEST"');
     expect(definition).toContain('"Tags.$":"$.providerParams.tags"');
   });

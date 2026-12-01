@@ -542,7 +542,7 @@ export class EcsRunnerProvider extends BaseProvider implements IRunnerProvider {
         requireNetworkCheck(autoScalingGroup, {
           subnetIds: this.vpc.selectSubnets(this.subnetSelection).subnetIds,
           securityGroups: this.securityGroups,
-          services: ['ecs', 'logs', ...ECR_PULL_SERVICES],
+          services: ['ecs', 'logs', 'kms', ...ECR_PULL_SERVICES],
         });
       }
 

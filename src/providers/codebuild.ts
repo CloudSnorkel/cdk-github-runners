@@ -17,6 +17,7 @@ import { Construct } from 'constructs';
 import {
   Architecture,
   BaseProvider,
+  decryptJitConfigCommand,
   IParameterizedRunnerProvider,
   IRunnerProvider,
   IRunnerProviderStatus,
@@ -311,6 +312,7 @@ export class CodeBuildRunnerProvider extends BaseProvider implements IRunnerProv
         },
         build: {
           commands: [
+            decryptJitConfigCommand(),
             'sudo --preserve-env=AWS_CONTAINER_CREDENTIALS_RELATIVE_URI,AWS_DEFAULT_REGION,AWS_REGION -Hu runner /home/runner/run.sh --jitconfig "${RUNNER_JIT_CONFIG}"',
             'STATUS=$(grep -Phors "finish job request for job [0-9a-f-]+ with result: .*" /home/runner/_diag/ | tail -n1 | awk \'{print $NF}\')',
             'if [ -n "$STATUS" ]; then echo CDKGHA JOB DONE "$RUNNER_LABEL" "$STATUS"; fi',
@@ -329,7 +331,7 @@ export class CodeBuildRunnerProvider extends BaseProvider implements IRunnerProv
       ];
       buildSpec.phases.build.commands = [
         'cd \\actions',
-        './run.cmd --jitconfig "${Env:RUNNER_JIT_CONFIG}"',
+        `${decryptJitConfigCommand({ windows: true })} ; ./run.cmd --jitconfig "\${Env:RUNNER_JIT_CONFIG}"`,
         '$STATUS = Select-String -Path \'./_diag/*.log\' -Pattern \'finish job request for job [0-9a-f\\-]+ with result: (.*)\' | %{$_.Matches.Groups[1].Value} | Select-Object -Last 1',
         'if ($STATUS) { echo "CDKGHA JOB DONE $\{Env:RUNNER_LABEL\} $STATUS" }',
       ];
@@ -401,7 +403,7 @@ export class CodeBuildRunnerProvider extends BaseProvider implements IRunnerProv
       requireNetworkCheck(this.project, {
         subnetIds: this.vpc.selectSubnets(props?.subnetSelection).subnetIds,
         securityGroups: this.securityGroups!,
-        services: ['logs', ...ECR_PULL_SERVICES],
+        services: ['logs', 'kms', ...ECR_PULL_SERVICES],
         assignPublicIp: false,
       });
     }
