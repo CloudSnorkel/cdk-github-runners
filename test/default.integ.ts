@@ -17,7 +17,6 @@ import {
   aws_logs as logs,
   aws_sqs as sqs,
   aws_stepfunctions as stepfunctions,
-  custom_resources as cr,
   cx_api,
 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
@@ -636,41 +635,47 @@ if (testDeploymentFailureAfterImageBuilt) {
 }
 
 if (testDelayedStepFunctionUpdate) {
-  // waits half an hour after everything it depends on was updated. it runs again on every deploy because deployTime changes on every synth.
-  const delayFunctionProps = {
+  // waits half an hour after everything it depends on was updated, in two steps because Lambda can only run for 15 minutes.
+  // it runs again on every deploy because deployTime changes on every synth. no custom resource provider as that alone is over 10 resources.
+  const delayFunction = new lambda.Function(stack, 'Delay Function', {
     runtime: lambda.Runtime.NODEJS_LATEST,
     handler: 'index.handler',
-    logGroup: new logs.LogGroup(stack, 'Delay Logs', { retention: logs.RetentionDays.ONE_WEEK }),
-  };
-  const delayProvider = new cr.Provider(stack, 'Delay Provider', {
-    onEventHandler: new lambda.Function(stack, 'Delay Start', {
-      ...delayFunctionProps,
-      code: lambda.Code.fromInline('exports.handler = async () => ({ Data: { start: Date.now() } });'),
-    }),
-    isCompleteHandler: new lambda.Function(stack, 'Delay Check', {
-      ...delayFunctionProps,
-      code: lambda.Code.fromInline(`
-        exports.handler = async (event) => ({
-          // onEvent's data should be here, but fall back to synth time instead of never finishing
-          IsComplete: event.RequestType === 'Delete' ||
-            Date.now() - Number(event.Data?.start ?? event.ResourceProperties.deployTime) >= 30 * 60 * 1000,
+    timeout: cdk.Duration.minutes(15),
+    code: lambda.Code.fromInline(`
+      exports.handler = async (event) => {
+        if (event.RequestType !== 'Delete') {
+          await new Promise(resolve => setTimeout(resolve, 14 * 60 * 1000));
+        }
+        await fetch(event.ResponseURL, {
+          method: 'PUT',
+          headers: { 'content-type': '' },
+          body: JSON.stringify({
+            Status: 'SUCCESS',
+            PhysicalResourceId: event.LogicalResourceId,
+            StackId: event.StackId,
+            RequestId: event.RequestId,
+            LogicalResourceId: event.LogicalResourceId,
+          }),
         });
-      `),
-    }),
-    queryInterval: cdk.Duration.minutes(1),
-    totalTimeout: cdk.Duration.hours(1),
+      };
+    `),
   });
-  const delay = new cdk.CustomResource(stack, 'Delay', {
-    serviceToken: delayProvider.serviceToken,
+  const firstDelay = new cdk.CustomResource(stack, 'Delay 1', {
+    serviceToken: delayFunction.functionArn,
     properties: { deployTime: Date.now().toString() },
   });
+  const delay = new cdk.CustomResource(stack, 'Delay 2', {
+    serviceToken: delayFunction.functionArn,
+    properties: { deployTime: Date.now().toString() },
+  });
+  delay.node.addDependency(firstDelay);
 
   // everything the runner scripts and the token retriever come from goes first, the step function goes last
   // composite providers don't contain their sub-providers
   for (const provider of runners.providers.flatMap(p => 'providers' in p ? p.providers : [p])) {
-    delay.node.addDependency(provider);
+    firstDelay.node.addDependency(provider);
   }
-  delay.node.addDependency(runners.node.findChild('token-retriever'));
+  firstDelay.node.addDependency(runners.node.findChild('token-retriever'));
   runners.node.findChild('Runner Orchestrator').node.addDependency(delay);
 }
 
