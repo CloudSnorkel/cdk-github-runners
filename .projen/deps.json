@@ -256,6 +256,11 @@
       "type": "override"
     },
     {
+      "name": "vite",
+      "version": "^7",
+      "type": "override"
+    },
+    {
       "name": "aws-cdk-lib",
       "version": "^2.261.0",
       "type": "peer"

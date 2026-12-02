@@ -176,6 +176,8 @@ project.eslint.addLintPattern('setup/src/*.ts');
 project.eslint.addLintPattern('setup/src/*.svelte');
 // eslint-plugin-svelte@2 pins postcss-selector-parser@^6 which is vulnerable to GHSA-rj75-hqrm-r3gf
 project.package.addPackageResolutions('postcss-selector-parser@^7.1.6');
+// use one vite everywhere (vitepress@1 pins vite@^5 which has no fix for GHSA advisories fixed in vite@6.4.4)
+project.package.addPackageResolutions('vite@^7');
 
 // support integ:default:watch -- https://github.com/projen/projen/issues/1347
 const cdkConfig = new CdkConfig(project, {
