@@ -4,6 +4,8 @@
 
 ### AlwaysOnWarmRunner <a name="AlwaysOnWarmRunner" id="@cloudsnorkel/cdk-github-runners.AlwaysOnWarmRunner"></a>
 
+- *Implements:* constructs.IConstruct, constructs.IDependable
+
 Warm runners that run 24/7. Fills at midnight UTC and each runner stays alive for 24 hours.
 
 Runners will be provisioned using the specified provider and registered in the specified repository or organization.
@@ -167,7 +169,7 @@ The tree node.
 
 ### CodeBuildRunnerProvider <a name="CodeBuildRunnerProvider" id="@cloudsnorkel/cdk-github-runners.CodeBuildRunnerProvider"></a>
 
-- *Implements:* <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>, constructs.IConstruct
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>, aws-cdk-lib.aws_ec2.IConnectable, aws-cdk-lib.aws_iam.IGrantable
 
 GitHub Actions runner provider using CodeBuild to execute jobs.
 
@@ -421,7 +423,7 @@ CodeBuild project hosting the runner.
 
 ### Ec2RunnerProvider <a name="Ec2RunnerProvider" id="@cloudsnorkel/cdk-github-runners.Ec2RunnerProvider"></a>
 
-- *Implements:* <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>, constructs.IConstruct
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>, aws-cdk-lib.aws_ec2.IConnectable, aws-cdk-lib.aws_iam.IGrantable
 
 GitHub Actions runner provider using EC2 to execute jobs.
 
@@ -661,7 +663,7 @@ Note that this is not the job log, but the runner itself. It will not contain ou
 
 ### EcsRunnerProvider <a name="EcsRunnerProvider" id="@cloudsnorkel/cdk-github-runners.EcsRunnerProvider"></a>
 
-- *Implements:* <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>, aws-cdk-lib.aws_ec2.IConnectable, aws-cdk-lib.aws_iam.IGrantable
 
 GitHub Actions runner provider using ECS on EC2 to execute jobs.
 
@@ -922,7 +924,7 @@ Note that this is not the job log, but the runner itself. It will not contain ou
 
 ### FargateRunnerProvider <a name="FargateRunnerProvider" id="@cloudsnorkel/cdk-github-runners.FargateRunnerProvider"></a>
 
-- *Implements:* <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>, aws-cdk-lib.aws_ec2.IConnectable, aws-cdk-lib.aws_iam.IGrantable
 
 GitHub Actions runner provider using Fargate to execute jobs.
 
@@ -1175,7 +1177,7 @@ Note that this is not the job log, but the runner itself. It will not contain ou
 
 ### GitHubRunners <a name="GitHubRunners" id="@cloudsnorkel/cdk-github-runners.GitHubRunners"></a>
 
-- *Implements:* aws-cdk-lib.aws_ec2.IConnectable
+- *Implements:* constructs.IConstruct, constructs.IDependable, aws-cdk-lib.aws_ec2.IConnectable
 
 Create all the required infrastructure to provide self-hosted GitHub runners.
 
@@ -1666,7 +1668,7 @@ public readonly props: GitHubRunnersProps;
 
 ### LambdaRunnerProvider <a name="LambdaRunnerProvider" id="@cloudsnorkel/cdk-github-runners.LambdaRunnerProvider"></a>
 
-- *Implements:* <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>, aws-cdk-lib.aws_ec2.IConnectable, aws-cdk-lib.aws_iam.IGrantable
 
 GitHub Actions runner provider using Lambda to execute jobs.
 
@@ -1923,7 +1925,7 @@ Note that this is not the job log, but the runner itself. It will not contain ou
 
 ### MicroVmRunnerProvider <a name="MicroVmRunnerProvider" id="@cloudsnorkel/cdk-github-runners.MicroVmRunnerProvider"></a>
 
-- *Implements:* <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>, constructs.IConstruct
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#@cloudsnorkel/cdk-github-runners.IRunnerProvider">IRunnerProvider</a>, aws-cdk-lib.aws_ec2.IConnectable, aws-cdk-lib.aws_iam.IGrantable
 
 GitHub Actions runner provider using Lambda MicroVMs to execute jobs.
 
@@ -2174,7 +2176,7 @@ Note that this is not the job log, but the runner itself. It will not contain ou
 
 ### RunnerImageBuilder <a name="RunnerImageBuilder" id="@cloudsnorkel/cdk-github-runners.RunnerImageBuilder"></a>
 
-- *Implements:* <a href="#@cloudsnorkel/cdk-github-runners.IConfigurableRunnerImageBuilder">IConfigurableRunnerImageBuilder</a>
+- *Implements:* constructs.IConstruct, constructs.IDependable, <a href="#@cloudsnorkel/cdk-github-runners.IConfigurableRunnerImageBuilder">IConfigurableRunnerImageBuilder</a>, <a href="#@cloudsnorkel/cdk-github-runners.IRunnerImageBuilder">IRunnerImageBuilder</a>, aws-cdk-lib.aws_ec2.IConnectable, aws-cdk-lib.aws_iam.IGrantable
 
 GitHub Runner image builder. Builds a Docker image or AMI with GitHub Runner and other requirements installed.
 
@@ -2436,6 +2438,8 @@ The principal to grant permissions to.
 
 ### ScheduledWarmRunner <a name="ScheduledWarmRunner" id="@cloudsnorkel/cdk-github-runners.ScheduledWarmRunner"></a>
 
+- *Implements:* constructs.IConstruct, constructs.IDependable
+
 Warm runners active during a time window specified by start time (`schedule`) and duration (`duration`).
 
 Runners will be provisioned using the specified provider and registered in the specified repository or organization.
@@ -2617,6 +2621,8 @@ The tree node.
 
 
 ### Secrets <a name="Secrets" id="@cloudsnorkel/cdk-github-runners.Secrets"></a>
+
+- *Implements:* constructs.IConstruct, constructs.IDependable
 
 Secrets required for GitHub runners operation.
 
