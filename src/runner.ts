@@ -653,6 +653,11 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
     });
 
     tryProvider.addCatch(fallbackCleanup, { errors: [stepfunctions.Errors.ALL], resultPath: '$.error' });
+    // GitHub can register the runner and still fail the request, and a timeout can hit after the runner is registered too (#1079). every retry would
+    // then fail with 409 as the name is taken, so we delete it like any other failed runner. configuration errors can't leave a runner behind, so
+    // they skip the clean-up that would just fail on the same configuration for an hour.
+    tokenRetrieverTask.addCatch(allFailed, { errors: ['RunnerConfigurationError'], resultPath: '$.error' });
+    tokenRetrieverTask.addCatch(fallbackCleanup, { errors: [stepfunctions.Errors.ALL], resultPath: '$.error' });
     fallbackCleanup.next(fallbackChoice);
     fallbackCleanup.addCatch(runnerNotDeleted, { errors: [stepfunctions.Errors.ALL], resultPath: '$.delete' });
     fallbackChoice.when(stepfunctions.Condition.isPresent('$.providerParams.fallback'), useFallback);
