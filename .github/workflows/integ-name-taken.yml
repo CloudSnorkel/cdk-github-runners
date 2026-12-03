@@ -1,0 +1,75 @@
+# Registers a runner under the name of the next runner before it starts, like GitHub registering a runner and still failing the request (#1079).
+# Checks the runner is cleaned up and the retry gets a runner. Needs the integration test role described in TESTING.md.
+
+name: integ-name-taken
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions: {}
+jobs:
+  seed:
+    # any finished job gives us an execution input to copy, and this image has the integration test role
+    runs-on: [self-hosted, codebuild-x64]
+    outputs:
+      runner: ${{ steps.runner.outputs.name }}
+      role: ${{ steps.runner.outputs.role }}
+      region: ${{ steps.runner.outputs.region }}
+    steps:
+      - id: runner
+        run: |
+          echo "name=$RUNNER_NAME" >> "$GITHUB_OUTPUT"
+          echo "role=$INTEG_ROLE_ARN" >> "$GITHUB_OUTPUT"
+          echo "region=$AWS_REGION" >> "$GITHUB_OUTPUT"
+  taken:
+    needs: seed
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/integ-verify
+        with:
+          role: ${{ needs.seed.outputs.role }}
+          region: ${{ needs.seed.outputs.region }}
+      - name: Start a runner whose name is taken
+        env:
+          SEED_RUNNER: ${{ needs.seed.outputs.runner }}
+        run: |
+          source .github/actions/integ-verify/lib.sh
+          runner="taken-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "RUNNER=$runner" >> "$GITHUB_ENV"
+          input=$(aws stepfunctions describe-execution --execution-arn "$(execution_arn "$SEED_RUNNER")" --query input --output text)
+          # labels no job asks for, so no other job can keep this runner busy
+          input=$(jq -c '.labels = "self-hosted,integ-name-taken"' <<<"$input")
+          aws lambda invoke --function-name "$RUNNER_CHECK_FUNCTION" --cli-binary-format raw-in-base64-out \
+            --payload "$(jq -c --arg name "$runner" '{owner, repo, installationId, runnerName: $name, register: true}' <<<"$input")" "$RUNNER_TEMP/registered"
+          # a failed function still exits with 0
+          jq -e '. == true' "$RUNNER_TEMP/registered"
+          aws stepfunctions start-execution --state-machine-arn "$STATE_MACHINE_ARN" --name "$runner" --input "$input"
+      - name: Wait for the idle reaper
+        run: |
+          source .github/actions/integ-verify/lib.sh
+          wait_for_execution "$(execution_arn "$RUNNER")" 45
+      - name: Check the taken name was cleaned up and retried
+        run: |
+          source .github/actions/integ-verify/lib.sh
+          execution=$(execution_arn "$RUNNER")
+          assert_aborted_by_reaper "$execution"
+          cleanup=$(first_output "$execution" 'Clean Up Failed Runner')
+          echo "$cleanup" | jq '{error, delete}'
+          if ! jq -r '.error.Cause // empty' <<<"$cleanup" | grep -qi 'already exists'; then
+            echo "::error::Getting a token for a taken name didn't fail with already exists"
+            exit 1
+          fi
+          if [ "$(jq '.delete.runnerDeleted' <<<"$cleanup")" != true ]; then
+            echo "::error::Clean-up didn't delete the runner that took the name"
+            exit 1
+          fi
+          # only the retry gets a token, so only the retry gets to a provider
+          if [ "$(times_entered "$execution" 'Try Provider')" != 1 ]; then
+            echo "::error::Runner was not retried after the clean-up"
+            exit 1
+          fi
+          assert_runner_gone "$RUNNER" 5

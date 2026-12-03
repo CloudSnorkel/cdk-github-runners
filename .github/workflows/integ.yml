@@ -30,6 +30,11 @@ jobs:
     permissions:
       contents: read
       id-token: write
+  name-taken:
+    uses: ./.github/workflows/integ-name-taken.yml
+    permissions:
+      contents: read
+      id-token: write
   failed-runner:
     uses: ./.github/workflows/integ-failed-runner.yml
     permissions:
