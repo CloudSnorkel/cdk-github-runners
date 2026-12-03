@@ -63,8 +63,7 @@ If you use and love this project, please consider contributing.
    * Include relevant logs and package versions for bugs.
    * When possible, describe the use-case behind feature requests.
 1. 🛠️ [Pull requests][17] are welcome.
-   * Run `npm run build` before submitting to make sure all tests pass.
-   * Allow edits from maintainers so small adjustments can be made easily.
+   * See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and what we look for.
 1. 💵 Consider [sponsoring][15] the project to show your support and optionally get your name listed below.
 
 ## Sponsors
