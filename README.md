@@ -63,7 +63,7 @@ If you use and love this project, please consider contributing.
    * Include relevant logs and package versions for bugs.
    * When possible, describe the use-case behind feature requests.
 1. 🛠️ [Pull requests][17] are welcome.
-   * See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and what we look for.
+   * See [CONTRIBUTING.md][22] for how to build and test, and what we look for.
 1. 💵 Consider [sponsoring][15] the project to show your support and optionally get your name listed below.
 
 ## Sponsors
@@ -134,3 +134,4 @@ Thanks to our generous sponsors who helped make this project possible!
 [18]: https://github.com/CloudSnorkel/cdk-github-runners/discussions
 [20]: https://discord.gg/vdrTUTqQKv
 [21]: https://ghr.cloudsnorkel.com
+[22]: https://github.com/CloudSnorkel/cdk-github-runners/blob/main/CONTRIBUTING.md
