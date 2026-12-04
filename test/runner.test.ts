@@ -531,8 +531,6 @@ describe('GitHubRunners', () => {
     const sm: any = Object.values(Template.fromStack(stack).findResources('AWS::StepFunctions::StateMachine'))[0];
     const definition = sm.Properties.DefinitionString['Fn::Join'][1].filter((p: any) => typeof p === 'string').join('');
 
-    expect(definition).toContain('"Catch":[' +
-      '{"ErrorEquals":["RunnerConfigurationError"],"ResultPath":"$.error","Next":"All Attempts Failed"},' +
-      '{"ErrorEquals":["States.ALL"],"ResultPath":"$.error","Next":"Clean Up Failed Runner"}]');
+    expect(definition).toContain('"Catch":[{"ErrorEquals":["RunnerExistsError"],"ResultPath":"$.error","Next":"Clean Up Failed Runner"}]');
   });
 });
