@@ -536,7 +536,8 @@ if (testCompliance) {
   Compliance.of(stack).limitLambdaConcurrency();
 }
 
-// tells the integration test workflows whether a runner is still registered on GitHub, so they never see the app key
+// tells the integration test workflows whether a runner is still registered on GitHub, so they never see the app key. it can also register an
+// offline runner for integ-name-taken.yml, but never returns its JIT config so nobody can run it
 const runnerCheck = new lambda.Function(stack, 'Integration Test Runner Check', {
   description: 'Check if GitHub runner is registered for integration tests',
   runtime: lambda.Runtime.NODEJS_LATEST,
@@ -569,12 +570,22 @@ const runnerCheck = new lambda.Function(stack, 'Integration Test Runner Check', 
         token = (await call(api + '/app/installations/' + event.installationId + '/access_tokens', {
           method: 'POST',
           headers: { authorization: 'Bearer ' + unsigned + '.' + signature.toString('base64url') },
-          // all we need is to list runners
-          body: JSON.stringify({ permissions: org ? { organization_self_hosted_runners: 'read' } : { administration: 'read' } }),
+          // all we need is to list runners, and register one when asked
+          body: JSON.stringify({ permissions: org
+            ? { organization_self_hosted_runners: event.register ? 'write' : 'read' }
+            : { administration: event.register ? 'write' : 'read' } }),
         })).token;
       }
-      const runners = (org ? '/orgs/' + event.owner : '/repos/' + event.owner + '/' + event.repo) + '/actions/runners?name=' + encodeURIComponent(event.runnerName);
-      return (await call(api + runners, { headers: { authorization: 'Bearer ' + token } })).total_count > 0;
+      const base = api + (org ? '/orgs/' + event.owner : '/repos/' + event.owner + '/' + event.repo) + '/actions/runners';
+      if (event.register) {
+        await call(base + '/generate-jitconfig', {
+          method: 'POST',
+          headers: { authorization: 'Bearer ' + token },
+          body: JSON.stringify({ name: event.runnerName, runner_group_id: 1, labels: ['self-hosted', 'integ-name-taken'] }),
+        });
+        return true;
+      }
+      return (await call(base + '?name=' + encodeURIComponent(event.runnerName), { headers: { authorization: 'Bearer ' + token } })).total_count > 0;
     };
   `),
   environment: {

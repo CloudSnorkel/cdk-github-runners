@@ -11,6 +11,14 @@ class RunnerTokenError extends Error {
   }
 }
 
+class RunnerExistsError extends Error {
+  constructor(msg: string) {
+    super(msg);
+    this.name = 'RunnerExistsError';
+    Object.setPrototypeOf(this, RunnerExistsError.prototype);
+  }
+}
+
 /**
  * @internal
  */
@@ -86,6 +94,10 @@ export async function handler(event: TokenRetrieverInput) {
     if (error instanceof RunnerConfigurationError) {
       // keep configuration errors as-is so the step function says what needs fixing instead of just "token error"
       throw error;
+    }
+    if ((<any>error).status === 409) {
+      // an earlier attempt registered the runner even though it failed (#1079). the step function deletes it so the next attempt can register again
+      throw new RunnerExistsError((<Error>error).message);
     }
     throw new RunnerTokenError((<Error>error).message);
   }

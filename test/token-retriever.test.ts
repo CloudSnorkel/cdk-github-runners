@@ -180,6 +180,14 @@ describe('Runner token retriever', () => {
     });
   });
 
+  test('a runner that already exists gets its own error so the step function can delete it', async () => {
+    mockGetOctokit.mockResolvedValue(createOctokit('repo', { status: 409, message: 'Already exists' }));
+
+    await expect(handler(createEvent())).rejects.toMatchObject({
+      name: 'RunnerExistsError',
+    });
+  });
+
   test('unexpected GitHub errors are still reported as token errors', async () => {
     mockGetOctokit.mockResolvedValue(createOctokit('repo', 500));
 
