@@ -19644,7 +19644,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
      },
-     "S3Key": "f1dc0fb0465fcfe82d4e908377b085e342de6d1c16fc362f5a22b733147aa428.zip"
+     "S3Key": "b45ca28fb1c7e9553e01b668e4357edf1ba65f46cfc38b4d04dcbcec23e675b6.zip"
     },
     "Description": "Handle GitHub webhook and start runner orchestrator",
     "Environment": {

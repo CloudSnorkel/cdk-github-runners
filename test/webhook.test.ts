@@ -222,6 +222,20 @@ describe('selectProvider', () => {
       expect(result.labels).toEqual(['linux', 'dynamic-branch', 'custom']);
     });
 
+    test('passes through idleTimeoutSeconds from selector', async () => {
+      mockCallProviderSelector.mockResolvedValue({ provider: 'Stack/Provider1', labels: ['linux'], idleTimeoutSeconds: 120 });
+
+      const result = await webhook.selectProvider(mockPayload, ['linux'], mockCallProviderSelector);
+
+      expect(result.idleTimeoutSeconds).toBe(120);
+    });
+
+    test.each([0, -5, 1.5, NaN])('rejects invalid idleTimeoutSeconds %p', async (idleTimeoutSeconds) => {
+      mockCallProviderSelector.mockResolvedValue({ provider: 'Stack/Provider1', labels: ['linux'], idleTimeoutSeconds });
+
+      await expect(webhook.selectProvider(mockPayload, ['linux'], mockCallProviderSelector)).rejects.toThrow('idleTimeoutSeconds');
+    });
+
     test('returns undefined provider when selector returns undefined', async () => {
       const selectorResult: ProviderSelectorResult = {
         provider: undefined,
