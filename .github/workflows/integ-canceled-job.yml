@@ -50,7 +50,7 @@ jobs:
                 html_url: "https://github.com/\($repo)/actions/runs/\($run)", created_at: (now | todate)
               }
             }' > "$RUNNER_TEMP/job.json"
-          jq -c --arg delivery "$(uuidgen)" '{ deliveryId: $delivery, webhook: (.action = "queued") }' "$RUNNER_TEMP/job.json" > "$RUNNER_TEMP/webhook.json"
+          jq -c --arg delivery "canceled-$(uuidgen)" '{ deliveryId: $delivery, webhook: (.action = "queued") }' "$RUNNER_TEMP/job.json" > "$RUNNER_TEMP/webhook.json"
           aws lambda invoke --function-name "$RUNNER_CHECK_FUNCTION" --cli-binary-format raw-in-base64-out \
             --payload "file://$RUNNER_TEMP/webhook.json" "$RUNNER_TEMP/response.json" >/dev/null
           if ! jq -e '.status == 202' "$RUNNER_TEMP/response.json" >/dev/null; then
