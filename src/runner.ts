@@ -1276,9 +1276,8 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
    * These step function executions end up as aborted and not failed, so they don't show up in {@link GitHubRunners.metricFailed}.
    *
    * This metric has one dimension, `Reason`, which is the error the step function was stopped with:
-   *  * `IdleRunner`: the runner was idle for longer than its idle timeout and was reaped. This is usually a runner whose job was taken by
-   *    another runner.
-   *  * `JobCancelled`: the job was canceled before it got a runner, so its runner was reaped right away.
+   *  * `IdleRunner`: the runner was idle for longer than its idle timeout and was reaped. This is usually a runner whose job was taken by another runner.
+   *  * `JobCanceled`: the job was canceled before it got a runner, so its runner was reaped right away.
    *  * `StaleWarmRunner`: a warm runner was replaced because its configuration changed.
    *  * `WarmRunnerExpired`: a warm runner reached the end of its duration.
    *  * `WarmRunnerBadDeadline`: a warm runner had an invalid deadline and was stopped.
@@ -1749,7 +1748,7 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
       new cloudwatch.GraphWidget({
         title: 'Stopped runners by reason',
         // these executions are aborted on purpose, so they're not counted as failed. see metricStoppedRunners() for what each reason means
-        left: ['IdleRunner', 'JobCancelled', 'StaleWarmRunner', 'WarmRunnerExpired', 'WarmRunnerBadDeadline']
+        left: ['IdleRunner', 'JobCanceled', 'StaleWarmRunner', 'WarmRunnerExpired', 'WarmRunnerBadDeadline']
           .map(r => search(r, 'StoppedRunners', `Reason="${r}"`)),
         stacked: true,
         width: 8,
