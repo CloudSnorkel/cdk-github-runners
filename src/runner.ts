@@ -219,7 +219,7 @@ export interface GitHubRunnersProps {
   readonly extraCertificates?: string;
 
   /**
-   * Time to wait before stopping a runner that remains idle. If the user cancelled the job, or if another runner stole it, this stops the runner to avoid wasting resources.
+   * Time to wait before stopping a runner that remains idle. If the user canceled the job, or if another runner stole it, this stops the runner to avoid wasting resources.
    *
    * @default 5 minutes
    */
@@ -399,6 +399,7 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
   private warmConfigHashes: string[] = [];
   private warmMaxDuration = 0;
   private readonly idleReaperFunction: lambda.Function;
+  private readonly reaperQueue: sqs.Queue;
   private readonly managementFunctions: lambda.IFunction[] = [];
 
   constructor(scope: Construct, id: string, readonly props?: GitHubRunnersProps) {
@@ -446,6 +447,7 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
     }
 
     this.idleReaperFunction = this.idleReaper();
+    this.reaperQueue = this.idleReaperQueue(this.idleReaperFunction);
     this.orchestrator = this.stateMachine(props);
     this.stolenRunnerDetector = new StolenRunnerDetector(this, 'Stolen Runners', {
       secrets: this.secrets,
@@ -471,6 +473,8 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
     });
     this.stolenRunnerDetector.grantRecordRunners(this.webhook.handler);
     this.stolenRunnerDetector.grantRecordRunners(this.idleReaperFunction);
+    this.webhook.handler.addEnvironment('IDLE_REAPER_QUEUE_URL', this.reaperQueue.queueUrl);
+    this.reaperQueue.grantSendMessages(this.webhook.handler);
     this.redeliverer = new GithubWebhookRedelivery(this, 'Webhook Redelivery', {
       secrets: this.secrets,
       extraLambdaProps: this.extraLambdaProps,
@@ -534,7 +538,7 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
     const defaultIdleSeconds = (props?.idleTimeout ?? cdk.Duration.minutes(5)).toSeconds();
 
     const queueIdleReaperTask = new stepfunctions_tasks.SqsSendMessage(this, 'Queue Idle Reaper', {
-      queue: this.idleReaperQueue(this.idleReaperFunction),
+      queue: this.reaperQueue,
       queryLanguage: stepfunctions.QueryLanguage.JSONATA,
       messageBody: stepfunctions.TaskInput.fromObject({
         executionArn: '{% $states.context.Execution.Id %}',
@@ -1273,7 +1277,8 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
    *
    * This metric has one dimension, `Reason`, which is the error the step function was stopped with:
    *  * `IdleRunner`: the runner was idle for longer than its idle timeout and was reaped. This is usually a runner whose job was taken by
-   *    another runner, or a job that was canceled before it started.
+   *    another runner.
+   *  * `JobCancelled`: the job was canceled before it got a runner, so its runner was reaped right away.
    *  * `StaleWarmRunner`: a warm runner was replaced because its configuration changed.
    *  * `WarmRunnerExpired`: a warm runner reached the end of its duration.
    *  * `WarmRunnerBadDeadline`: a warm runner had an invalid deadline and was stopped.
@@ -1718,8 +1723,8 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
       'Add labels to those jobs. Use the "Jobs matching multiple providers" Logs Insights query to find them and the providers they matched. ' +
       'Both queries are created by `createLogsInsightsQueries()`.',
       '',
-      '**Idle runners stopped** never got a job before their idle timeout. These are usually runners started for jobs that were canceled before ' +
-      'the runner was ready, or the extra runner left over after a stolen runner was replaced.',
+      '**Idle runners stopped** never got a job before their idle timeout. These are usually runners whose job was taken by another runner, ' +
+      'like the extra runner left over after a stolen runner was replaced.',
       '',
       'You shouldn\'t see big numbers for any of these. Each one is a runner that was started for nothing, so you\'re wasting resources. ' +
       'Stolen runners and jobs matching multiple providers may also leave jobs hanging.',
@@ -1744,7 +1749,7 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
       new cloudwatch.GraphWidget({
         title: 'Stopped runners by reason',
         // these executions are aborted on purpose, so they're not counted as failed. see metricStoppedRunners() for what each reason means
-        left: ['IdleRunner', 'StaleWarmRunner', 'WarmRunnerExpired', 'WarmRunnerBadDeadline']
+        left: ['IdleRunner', 'JobCancelled', 'StaleWarmRunner', 'WarmRunnerExpired', 'WarmRunnerBadDeadline']
           .map(r => search(r, 'StoppedRunners', `Reason="${r}"`)),
         stacked: true,
         width: 8,

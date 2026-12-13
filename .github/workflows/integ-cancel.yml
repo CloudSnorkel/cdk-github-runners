@@ -11,7 +11,7 @@ jobs:
   target:
     # our provider selector gives this job an EC2 runner no other job can take
     runs-on: [self-hosted, integ-cancel]
-    # a cancelled job would mark the whole run as cancelled, so we let the runner cancel a step that runs out of time instead
+    # a canceled job would mark the whole run as canceled, so we let the runner cancel a step that runs out of time instead
     continue-on-error: true
     steps:
       - run: echo "$RUNNER_NAME"; sleep 1200

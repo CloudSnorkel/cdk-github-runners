@@ -1,0 +1,98 @@
+# Queues a job and cancels it while its EC2 runner is still booting, and checks the runner is reaped right away instead of after the idle
+# timeout. GitHub can't cancel one job without cancelling the whole run, so the job is made up and we send its webhooks ourselves.
+# Needs the integration test role described in TESTING.md.
+
+name: integ-canceled-job
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions: {}
+jobs:
+  seed:
+    # any finished job gives us the installation to use, and this image has the integration test role
+    runs-on: [self-hosted, codebuild-x64]
+    outputs:
+      runner: ${{ steps.runner.outputs.name }}
+      role: ${{ steps.runner.outputs.role }}
+      region: ${{ steps.runner.outputs.region }}
+    steps:
+      - id: runner
+        run: |
+          echo "name=$RUNNER_NAME" >> "$GITHUB_OUTPUT"
+          echo "role=$INTEG_ROLE_ARN" >> "$GITHUB_OUTPUT"
+          echo "region=$AWS_REGION" >> "$GITHUB_OUTPUT"
+  cancel:
+    needs: seed
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/integ-verify
+        with:
+          role: ${{ needs.seed.outputs.role }}
+          region: ${{ needs.seed.outputs.region }}
+      - name: Queue a made-up job
+        env:
+          SEED_RUNNER: ${{ needs.seed.outputs.runner }}
+        run: |
+          source .github/actions/integ-verify/lib.sh
+          installation=$(aws stepfunctions describe-execution --execution-arn "$(execution_arn "$SEED_RUNNER")" --query input --output text | jq .installationId)
+          # far beyond real job ids, so GitHub knows nothing about it when the idle reaper looks it up later
+          jq -n --argjson installation "$installation" --arg repo "$GITHUB_REPOSITORY" --argjson id "$((GITHUB_RUN_ID * 100 + GITHUB_RUN_ATTEMPT))" \
+            --argjson run "$GITHUB_RUN_ID" '{
+              repository: { name: ($repo | split("/")[1]), owner: { login: ($repo | split("/")[0]) } },
+              installation: { id: $installation },
+              workflow_job: {
+                id: $id, run_id: $run, name: "integ-canceled", labels: ["self-hosted", "integ-canceled"], runner_name: null,
+                html_url: "https://github.com/\($repo)/actions/runs/\($run)", created_at: (now | todate)
+              }
+            }' > "$RUNNER_TEMP/job.json"
+          jq -c --arg delivery "$(uuidgen)" '{ deliveryId: $delivery, webhook: (.action = "queued") }' "$RUNNER_TEMP/job.json" > "$RUNNER_TEMP/webhook.json"
+          aws lambda invoke --function-name "$RUNNER_CHECK_FUNCTION" --cli-binary-format raw-in-base64-out \
+            --payload "file://$RUNNER_TEMP/webhook.json" "$RUNNER_TEMP/response.json" >/dev/null
+          if ! jq -e '.status == 202' "$RUNNER_TEMP/response.json" >/dev/null; then
+            echo "::error::Webhook didn't start a runner: $(cat "$RUNNER_TEMP/response.json")"
+            exit 1
+          fi
+          echo "RUNNER=$(jq -r .body "$RUNNER_TEMP/response.json")" >> "$GITHUB_ENV"
+      - name: Wait for the runner to register
+        run: |
+          source .github/actions/integ-verify/lib.sh
+          # registered before the instance boots, so it's still offline when we cancel
+          jq -c --arg name "$RUNNER" '{ owner: .repository.owner.login, repo: .repository.name, installationId: .installation.id, runnerName: $name }' \
+            "$RUNNER_TEMP/job.json" > "$RUNNER_TEMP/runner.json"
+          for _ in $(seq 20); do
+            aws lambda invoke --function-name "$RUNNER_CHECK_FUNCTION" --cli-binary-format raw-in-base64-out \
+              --payload "file://$RUNNER_TEMP/runner.json" "$RUNNER_TEMP/registered" >/dev/null
+            if [ "$(cat "$RUNNER_TEMP/registered")" == true ]; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Runner $RUNNER never registered"
+          exit 1
+      - name: Cancel the job
+        run: |
+          jq -c --arg delivery "$(uuidgen)" '{ deliveryId: $delivery, webhook: (.action = "completed" | .workflow_job += { status: "completed", conclusion: "cancelled" }) }' \
+            "$RUNNER_TEMP/job.json" > "$RUNNER_TEMP/webhook.json"
+          aws lambda invoke --function-name "$RUNNER_CHECK_FUNCTION" --cli-binary-format raw-in-base64-out \
+            --payload "file://$RUNNER_TEMP/webhook.json" "$RUNNER_TEMP/response.json" >/dev/null
+          if ! jq -e '.status == 200' "$RUNNER_TEMP/response.json" >/dev/null; then
+            echo "::error::Webhook failed: $(cat "$RUNNER_TEMP/response.json")"
+            exit 1
+          fi
+      - name: Check the runner was reaped right away
+        run: |
+          source .github/actions/integ-verify/lib.sh
+          # the idle timeout alone would take at least 5 minutes after the runner is online
+          wait_for_execution "$(execution_arn "$RUNNER")" 3
+          result=$(aws stepfunctions describe-execution --execution-arn "$(execution_arn "$RUNNER")" --query '[status, error]' --output text)
+          if [ "$result" != "$(printf 'ABORTED\tJobCanceled')" ]; then
+            echo "::error::Expected $RUNNER to be aborted because its job was canceled, but got: $result"
+            exit 1
+          fi
+          assert_runner_gone "$RUNNER" 5
+          assert_instances_gone "$RUNNER" 10

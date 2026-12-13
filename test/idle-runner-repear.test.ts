@@ -264,7 +264,7 @@ describe('idle-runner-repear', () => {
     expect(mockForgetControlledJob).not.toHaveBeenCalled();
   });
 
-  test('Forgets nothing when the job was cancelled before it got a runner', async () => {
+  test('Forgets nothing when the job was canceled before it got a runner', async () => {
     reapRunnerFor(1234, { 1234: undefined }, {}, 'completed');
 
     await handler(EVENT);
@@ -515,5 +515,92 @@ describe('idle-runner-repear', () => {
     await handler(IDLE_EVENT);
 
     expect(mockDeleteRunner).toHaveBeenCalledWith({}, 'repo', 'my-org', 'my-repo', 42);
+  });
+
+  describe('canceled job', () => {
+    const Canceled_EVENT = event({ ...INPUT, maxIdleSeconds: 0, jobCanceled: true });
+    const sfnCommands = () => mockSfnSend.mock.calls.map(c => c[0].command);
+
+    beforeEach(() => {
+      mockSfnSend.mockResolvedValue({ status: 'RUNNING' });
+      mockDeleteRunner.mockResolvedValue(undefined);
+    });
+
+    // deleting first means we change nothing if GitHub hands it a job in the meantime
+    test.each([['idle', IDLE_RUNNER], ['booting', OFFLINE_RUNNER]])('%s runner is deleted and then its step function is stopped', async (_, runner) => {
+      mockGetRunner.mockResolvedValue(runner);
+
+      expect(retried(await handler(Canceled_EVENT))).toBe(false);
+
+      expect(mockDeleteRunner).toHaveBeenCalledWith({}, 'repo', 'my-org', 'my-repo', 42);
+      expect(sfnCommands()).toEqual(['DescribeExecution', 'StopExecution']);
+      expect(mockDeleteRunner.mock.invocationCallOrder[0]).toBeLessThan(mockSfnSend.mock.invocationCallOrder[1]);
+      expect(mockSfnSend.mock.calls[1][0].input.error).toBe('JobCanceled');
+    });
+
+    test('Step function that has not registered a runner yet is stopped', async () => {
+      mockGetRunner.mockResolvedValue(undefined);
+
+      expect(retried(await handler(Canceled_EVENT))).toBe(false);
+
+      expect(mockDeleteRunner).not.toHaveBeenCalled();
+      expect(sfnCommands()).toEqual(['DescribeExecution', 'StopExecution']);
+    });
+
+    // GitHub handed it another job of ours
+    test('Busy runner is left alone', async () => {
+      mockGetRunner.mockResolvedValue(BUSY_RUNNER);
+
+      expect(retried(await handler(Canceled_EVENT))).toBe(false);
+
+      expect(mockDeleteRunner).not.toHaveBeenCalled();
+      expect(sfnCommands()).toEqual(['DescribeExecution']);
+    });
+
+    test('Runner that reported a job is left alone', async () => {
+      mockGetRunner.mockResolvedValue(undefined);
+      mockIsRunnerAccounted.mockResolvedValue(true);
+
+      expect(retried(await handler(Canceled_EVENT))).toBe(false);
+
+      expect(sfnCommands()).toEqual(['DescribeExecution']);
+    });
+
+    test('Failed delete leaves everything to the idle timeout', async () => {
+      mockGetRunner.mockResolvedValue(IDLE_RUNNER);
+      mockDeleteRunner.mockRejectedValue(new Error('runner is busy'));
+
+      expect(retried(await handler(Canceled_EVENT))).toBe(false);
+
+      expect(sfnCommands()).toEqual(['DescribeExecution']);
+    });
+
+    test('Failed stop is retried', async () => {
+      mockGetRunner.mockResolvedValue(IDLE_RUNNER);
+      mockSfnSend.mockImplementation(async (command: any) => {
+        if (command.command == 'StopExecution') {
+          throw new Error('throttled');
+        }
+        return { status: 'RUNNING' };
+      });
+
+      expect(retried(await handler(Canceled_EVENT))).toBe(true);
+    });
+
+    test.each(['SUCCEEDED', 'ABORTED'])('%s step function is left to its own message', async (status) => {
+      mockSfnSend.mockResolvedValue({ status });
+
+      expect(retried(await handler(Canceled_EVENT))).toBe(false);
+
+      expect(mockGetRunner).not.toHaveBeenCalled();
+      expect(mockTerminateRunnerInstances).not.toHaveBeenCalled();
+    });
+
+    test('Step function that never started is ignored', async () => {
+      const { ExecutionDoesNotExist } = jest.requireActual('@aws-sdk/client-sfn');
+      mockSfnSend.mockRejectedValue(new ExecutionDoesNotExist({ message: 'nope', $metadata: {} }));
+
+      expect(retried(await handler(Canceled_EVENT))).toBe(false);
+    });
   });
 });

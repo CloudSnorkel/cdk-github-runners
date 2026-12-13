@@ -1,5 +1,5 @@
 # Checks runners start for labels that match a provider in a different case or only partially, and that a job with labels
-# no provider has gets no runner and doesn't get cancelled either.
+# no provider has gets no runner and doesn't get canceled either.
 # Needs the integration test role described in TESTING.md.
 
 name: integ-labels

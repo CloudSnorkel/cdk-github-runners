@@ -64,6 +64,11 @@ jobs:
       actions: read
       contents: read
       id-token: write
+  canceled-job:
+    uses: integ-canceled-job.yml
+    permissions:
+      contents: read
+      id-token: write
   warm:
     uses: ./.github/workflows/integ-warm.yml
     permissions:
