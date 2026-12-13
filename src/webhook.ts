@@ -62,6 +62,12 @@ export interface ProviderSelectorResult {
    * Can be used to add, remove, or modify labels.
    */
   readonly labels?: string[];
+
+  /**
+   * Overrides how long the runner may sit idle before it is removed, in seconds, for this job only.
+   * Must be a positive integer. Defaults to the `idleTimeout` of the runner provider construct.
+   */
+  readonly idleTimeoutSeconds?: number;
 }
 
 /**

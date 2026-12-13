@@ -5601,8 +5601,23 @@ const providerSelectorResult: ProviderSelectorResult = { ... }
 
 | **Name** | **Type** | **Description** |
 | --- | --- | --- |
+| <code><a href="#@cloudsnorkel/cdk-github-runners.ProviderSelectorResult.property.idleTimeoutSeconds">idleTimeoutSeconds</a></code> | <code>number</code> | Overrides how long the runner may sit idle before it is removed, in seconds, for this job only. |
 | <code><a href="#@cloudsnorkel/cdk-github-runners.ProviderSelectorResult.property.labels">labels</a></code> | <code>string[]</code> | Labels to use when registering the runner. |
 | <code><a href="#@cloudsnorkel/cdk-github-runners.ProviderSelectorResult.property.provider">provider</a></code> | <code>string</code> | Node path of the provider to use (e.g., "MyStack/MyProvider"). Must match one of the configured provider node paths from the input. If not provided, the job will be skipped (no runner created). |
+
+---
+
+##### `idleTimeoutSeconds`<sup>Optional</sup> <a name="idleTimeoutSeconds" id="@cloudsnorkel/cdk-github-runners.ProviderSelectorResult.property.idleTimeoutSeconds"></a>
+
+```typescript
+public readonly idleTimeoutSeconds: number;
+```
+
+- *Type:* number
+
+Overrides how long the runner may sit idle before it is removed, in seconds, for this job only.
+
+Must be a positive integer. Defaults to the `idleTimeout` of the runner provider construct.
 
 ---
 

@@ -179,6 +179,10 @@ export async function selectProvider(payload: any, jobLabels: string[], hook = c
       throw new Error('Provider selector must return non-empty labels when provider is set');
     }
   }
+  const idleTimeout = selectorResult.idleTimeoutSeconds;
+  if (idleTimeout !== undefined && (!Number.isInteger(idleTimeout) || idleTimeout <= 0)) {
+    throw new Error('Provider selector must return a positive integer idleTimeoutSeconds');
+  }
 
   return selectorResult;
 }
@@ -342,7 +346,7 @@ export async function handler(event: AWSLambda.APIGatewayProxyEventV2): Promise<
     jobLabels: payload.workflow_job.labels.join(','), // original labels requested by the job
     provider: selection.provider,
     labels: selection.labels.join(','), // labels to use when registering runner
-    maxIdleSeconds: idleTimeoutSeconds,
+    maxIdleSeconds: selection.idleTimeoutSeconds ?? idleTimeoutSeconds,
   };
 
   // remember that this job is one we serve, before its runner can possibly exist.
