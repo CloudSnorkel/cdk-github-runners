@@ -6,7 +6,7 @@ import { terminateRunnerInstances } from './lambda-ec2';
 import { cachedGetOctokit, deleteRunner, getOctokit, getRunner, isNotFound } from './lambda-github';
 import { forgetControlledJob, isRunnerAccounted, recordRunnerAccounted } from './lambda-tracker';
 
-interface IdleReaperLambdaInput {
+export interface IdleReaperLambdaInput {
   readonly executionArn: string;
   readonly runnerName: string;
   readonly owner: string;
@@ -18,6 +18,8 @@ interface IdleReaperLambdaInput {
   readonly runnerId?: number;
   /** when we first saw that runner idle, in milliseconds since epoch */
   readonly idleSince?: number;
+  /** the job this runner was started for was canceled before it got any runner, so reap it now unless it took another job */
+  readonly jobCanceled?: boolean;
 }
 
 const sfn = new SFNClient();
@@ -89,7 +91,7 @@ async function findAbandonedJob(octokitCache: typeof getOctokit, executionArn: s
     }
 
     if (!job.runner_name) {
-      // never assigned. still waiting means it's the one left without a runner. completed means it was cancelled before any runner got it.
+      // never assigned. still waiting means it's the one left without a runner. completed means it was canceled before any runner got it.
       return job.status == 'completed' ? undefined : jobId;
     }
 
@@ -161,6 +163,86 @@ async function runnerGone(octokitCache: typeof getOctokit, input: IdleReaperLamb
   }
 }
 
+/**
+ * The job this runner was started for was canceled before it got any runner. Reap the runner now instead of waiting for it to idle.
+ *
+ * GitHub may have already handed the runner another job of ours, so we back off if it's busy or can't be deleted. Whatever we leave behind
+ * is still followed by the message the step function queued, so the idle timeout takes care of it like before.
+ *
+ * Returns false if we should try again later.
+ */
+async function reapRunnerOfCanceledJob(octokitCache: typeof getOctokit, input: IdleReaperLambdaInput): Promise<boolean> {
+  let execution;
+  try {
+    execution = await sfn.send(new DescribeExecutionCommand({ executionArn: input.executionArn }));
+  } catch (e) {
+    if (e instanceof ExecutionDoesNotExist) {
+      // the webhook failed to start it
+      return true;
+    }
+    throw e;
+  }
+  if (execution.status != 'RUNNING') {
+    return true;
+  }
+
+  const { octokit, githubSecrets: secrets } = await octokitCache(input.installationId);
+  const runner = await getRunner(octokit, secrets.runnerLevel, input.owner, input.repo, input.runnerName);
+  if (runner?.busy || await isRunnerAccounted(input.runnerName)) {
+    console.log({
+      notice: 'Runner of canceled job took another job',
+      runnerId: runner?.id,
+      runnerName: input.runnerName,
+      input,
+    });
+    return true;
+  }
+
+  if (runner) {
+    // delete before stopping, so we change nothing if GitHub hands it a job right now. the step function won't notice before we stop it.
+    try {
+      await deleteRunner(octokit, secrets.runnerLevel, input.owner, input.repo, runner.id);
+    } catch (e) {
+      console.warn({
+        notice: 'Failed to delete runner of canceled job, leaving it to the idle timeout',
+        runnerId: runner.id,
+        runnerName: input.runnerName,
+        error: e,
+        input,
+      });
+      return true;
+    }
+  }
+
+  try {
+    await sfn.send(new StopExecutionCommand({
+      executionArn: input.executionArn,
+      error: 'JobCanceled',
+      cause: `Job of runner ${input.runnerName} on ${input.owner}/${input.repo} was canceled before it got a runner`,
+    }));
+  } catch (e) {
+    console.error({
+      notice: 'Failed to stop step function of canceled job',
+      executionArn: input.executionArn,
+      runnerName: input.runnerName,
+      error: e,
+      input,
+    });
+    return false;
+  }
+
+  console.log({
+    notice: 'Stopped step function',
+    metric: 'RunnerStopped',
+    reason: 'JobCanceled',
+    executionArn: input.executionArn,
+    runnerName: input.runnerName,
+    owner: input.owner,
+    repo: input.repo,
+  });
+  return true;
+}
+
 export async function handler(event: AWSLambda.SQSEvent): Promise<AWSLambda.SQSBatchResponse> {
   const result: AWSLambda.SQSBatchResponse = { batchItemFailures: [] };
   const getOctokitCached = cachedGetOctokit();
@@ -174,6 +256,13 @@ export async function handler(event: AWSLambda.SQSEvent): Promise<AWSLambda.SQSB
     });
 
     const retryLater = () => result.batchItemFailures.push({ itemIdentifier: record.messageId });
+
+    if (input.jobCanceled) {
+      if (!await reapRunnerOfCanceledJob(getOctokitCached, input)) {
+        retryLater();
+      }
+      continue;
+    }
 
     // check if step function is still running
     const execution = await sfn.send(new DescribeExecutionCommand({ executionArn: input.executionArn }));

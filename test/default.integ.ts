@@ -35,6 +35,7 @@ import {
   RunnerImageComponent,
   ScheduledWarmRunner,
 } from '../src';
+import { GithubWebhookHandler } from '../src/webhook';
 
 // turn this on to test what happens if a stack fails deploying after an image was already built.
 // we have an open issue where the new version of the image remains until the next scheduled build.
@@ -480,10 +481,17 @@ const runners = new GitHubRunners(stack, 'runners', {
           };
         }
         if (event.payload.workflow_job.labels.includes('integ-cancel')) {
-          // EC2, where a cancelled job once left its instance running (#537)
+          // EC2, where a canceled job once left its instance running (#537)
           return {
             provider: Object.keys(event.providers).find(p => ['ec2', 'linux', 'arm64'].every(l => event.providers[p].includes(l))),
             labels: ['self-hosted', 'integ-cancel'],
+          };
+        }
+        if (event.payload.workflow_job.labels.includes('integ-canceled')) {
+          // EC2, so the job is canceled while its runner is still booting
+          return {
+            provider: Object.keys(event.providers).find(p => ['ec2', 'linux', 'arm64'].every(l => event.providers[p].includes(l))),
+            labels: ['self-hosted', 'integ-canceled'],
           };
         }
         if (event.payload.workflow_job.labels.includes('integ-lambda-timeout')) {
@@ -537,7 +545,7 @@ if (testCompliance) {
 }
 
 // tells the integration test workflows whether a runner is still registered on GitHub, so they never see the app key. it can also register an
-// offline runner for integ-name-taken.yml, but never returns its JIT config so nobody can run it
+// offline runner for integ-name-taken.yml, but never returns its JIT config so nobody can run it. it also signs webhooks for integ-canceled-job.yml
 const runnerCheck = new lambda.Function(stack, 'Integration Test Runner Check', {
   description: 'Check if GitHub runner is registered for integration tests',
   runtime: lambda.Runtime.NODEJS_LATEST,
@@ -558,6 +566,22 @@ const runnerCheck = new lambda.Function(stack, 'Integration Test Runner Check', 
 
     // event is the execution input with the runner name added
     exports.handler = async function(event) {
+      if (event.webhook) {
+        // a made-up job, because GitHub can't cancel one job without cancelling its whole run
+        const body = JSON.stringify(event.webhook);
+        const webhookSecret = JSON.parse(await secret(process.env.WEBHOOK_SECRET_ARN)).webhookSecret;
+        const response = await fetch(process.env.WEBHOOK_URL, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-github-event': 'workflow_job',
+            'x-github-delivery': event.deliveryId,
+            'x-hub-signature-256': 'sha256=' + crypto.createHmac('sha256', webhookSecret).update(body).digest('hex'),
+          },
+          body,
+        });
+        return { status: response.status, body: await response.text() };
+      }
       const github = JSON.parse(await secret(process.env.GITHUB_SECRET_ARN));
       const api = github.domain == 'github.com' ? 'https://api.github.com' : 'https://' + github.domain + '/api/v3';
       const org = github.runnerLevel == 'org';
@@ -591,6 +615,8 @@ const runnerCheck = new lambda.Function(stack, 'Integration Test Runner Check', 
   environment: {
     GITHUB_SECRET_ARN: runners.secrets.github.secretArn,
     GITHUB_PRIVATE_KEY_SECRET_ARN: runners.secrets.githubPrivateKey.secretArn,
+    WEBHOOK_SECRET_ARN: runners.secrets.webhook.secretArn,
+    WEBHOOK_URL: (runners.node.findChild('Webhook Handler') as GithubWebhookHandler).url,
   },
   logGroup: new logs.LogGroup(stack, 'Integration Test Runner Check Logs', {
     retention: logs.RetentionDays.ONE_WEEK,
@@ -598,6 +624,7 @@ const runnerCheck = new lambda.Function(stack, 'Integration Test Runner Check', 
 });
 runners.secrets.github.grantRead(runnerCheck);
 runners.secrets.githubPrivateKey.grantRead(runnerCheck);
+runners.secrets.webhook.grantRead(runnerCheck);
 
 // integration test role can look at executions, start one without a job, ask if a runner is still registered, look for leftover instances, and fill the warm runner pool
 const orchestrator = runners.node.findChild('Runner Orchestrator') as stepfunctions.StateMachine;

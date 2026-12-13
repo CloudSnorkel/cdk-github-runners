@@ -24,9 +24,11 @@ jest.mock('../src/lambda-helpers', () => ({
 }));
 
 const mockRecordControlledJob = jest.fn();
+const mockControlledJobRunnerName = jest.fn();
 
 jest.mock('../src/lambda-tracker', () => ({
   recordControlledJob: (...args: unknown[]) => mockRecordControlledJob(...args),
+  controlledJobRunnerName: (...args: unknown[]) => mockControlledJobRunnerName(...args),
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -61,6 +63,7 @@ beforeEach(() => {
   process.env.PROVIDER_SELECTOR_ARN = '';
   process.env.RUNNER_TRACKER_TABLE = 'tracker';
   process.env.JOB_ASSIGNMENT_QUEUE_URL = 'https://sqs.us-east-1.amazonaws.com/123456789012/reports';
+  process.env.IDLE_REAPER_QUEUE_URL = 'https://sqs.us-east-1.amazonaws.com/123456789012/reaper';
   mockSfnSend.mockResolvedValue({ executionArn: 'arn:execution' });
   mockSqsSend.mockResolvedValue({});
 });
@@ -81,6 +84,7 @@ test('queued job is recorded before the runner is started', async () => {
   expect(mockRecordControlledJob.mock.calls[0][0]).toMatchObject({
     owner: 'my-org', repo: 'my-repo', jobId: 1234, installationId: 42,
   });
+  expect(mockRecordControlledJob.mock.calls[0][1]).toBe(runnerName);
 
   // recorded before the execution starts, so we can never have a runner we don't know about
   expect(mockRecordControlledJob.mock.invocationCallOrder[0]).toBeLessThan(mockSfnSend.mock.invocationCallOrder[0]);
@@ -160,7 +164,7 @@ test('in_progress on a GitHub hosted runner is not reported', async () => {
   expect(mockSqsSend).not.toHaveBeenCalled();
 });
 
-test.each(['completed', 'waiting'])('%s events are ignored', async (action) => {
+test.each(['completed', 'waiting'])('%s events of a job with a runner are ignored', async (action) => {
   // runners tell us what they picked up, so the webhook only cares about queued jobs
   const result: any = await handler(webhookEvent({
     action,
@@ -171,4 +175,70 @@ test.each(['completed', 'waiting'])('%s events are ignored', async (action) => {
   expect(result.statusCode).toBe(200);
   expect(mockSfnSend).not.toHaveBeenCalled();
   expect(mockRecordControlledJob).not.toHaveBeenCalled();
+});
+
+test('canceled job that never got a runner gets its runner reaped right away', async () => {
+  mockControlledJobRunnerName.mockResolvedValue('my-repo-1234');
+
+  const result: any = await handler(webhookEvent({
+    action: 'completed',
+    repository: { name: 'my-repo', owner: { login: 'my-org' } },
+    installation: { id: 42 },
+    workflow_job: { id: 5678, conclusion: 'cancelled', runner_name: null, labels: ['self-hosted', 'linux'] },
+  }));
+
+  expect(result.statusCode).toBe(200);
+  expect(mockControlledJobRunnerName).toHaveBeenCalledWith(5678);
+  expect(mockSqsSend).toHaveBeenCalledTimes(1);
+  expect(mockSqsSend.mock.calls[0][0].input.QueueUrl).toBe('https://sqs.us-east-1.amazonaws.com/123456789012/reaper');
+  expect(mockSqsSend.mock.calls[0][0].input.DelaySeconds).toBe(0);
+  expect(JSON.parse(mockSqsSend.mock.calls[0][0].input.MessageBody)).toEqual({
+    executionArn: 'arn:aws:states:us-east-1:123456789012:execution:runners:my-repo-1234',
+    runnerName: 'my-repo-1234',
+    owner: 'my-org',
+    repo: 'my-repo',
+    installationId: 42,
+    maxIdleSeconds: 0,
+    jobCanceled: true,
+  });
+});
+
+test.each([
+  ['canceled after it got a runner', { conclusion: 'cancelled', runner_name: 'my-repo-1234' }],
+  ['finished', { conclusion: 'success', runner_name: null }],
+])('job %s leaves runners alone', async (_, job) => {
+  mockControlledJobRunnerName.mockResolvedValue('my-repo-1234');
+
+  await handler(webhookEvent({
+    action: 'completed',
+    repository: { name: 'my-repo', owner: { login: 'my-org' } },
+    workflow_job: { id: 5678, labels: ['self-hosted', 'linux'], ...job },
+  }));
+
+  expect(mockControlledJobRunnerName).not.toHaveBeenCalled();
+  expect(mockSqsSend).not.toHaveBeenCalled();
+});
+
+test('canceled job we did not start a runner for is ignored', async () => {
+  mockControlledJobRunnerName.mockResolvedValue(undefined);
+
+  await handler(webhookEvent({
+    action: 'completed',
+    repository: { name: 'my-repo', owner: { login: 'my-org' } },
+    workflow_job: { id: 5678, conclusion: 'cancelled', runner_name: null, labels: ['ubuntu-latest'] },
+  }));
+
+  expect(mockSqsSend).not.toHaveBeenCalled();
+});
+
+test('failure to reap the runner of a canceled job does not fail the webhook', async () => {
+  mockControlledJobRunnerName.mockRejectedValue(new Error('DynamoDB is having a bad day'));
+
+  const result: any = await handler(webhookEvent({
+    action: 'completed',
+    repository: { name: 'my-repo', owner: { login: 'my-org' } },
+    workflow_job: { id: 5678, conclusion: 'cancelled', runner_name: null, labels: ['self-hosted', 'linux'] },
+  }));
+
+  expect(result.statusCode).toBe(200);
 });

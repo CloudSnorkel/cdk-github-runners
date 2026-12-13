@@ -1,5 +1,5 @@
 # Checks a job whose webhook delivery failed still gets a runner. Our provider selector fails the first delivery of this job,
-# and GitHub never retries it, so only the webhook redelivery Lambda can start its runner. If it doesn't, the run is cancelled.
+# and GitHub never retries it, so only the webhook redelivery Lambda can start its runner. If it doesn't, the run is canceled.
 
 name: integ-redelivery
 on:

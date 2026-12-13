@@ -60,18 +60,19 @@ function expiry(): number {
  * Remember that we started a runner for this job. Written before the step function starts, so it's always there by
  * the time GitHub could possibly hand the runner a job.
  *
- * Runner labels tell whether that runner can run another job of ours instead. The job URL is for whoever is reading the table during an
- * incident. TTL is used for cleanup.
+ * Runner labels tell whether that runner can run another job of ours instead. Runner name lets us reap that runner if the job is canceled.
+ * The job URL is for whoever is reading the table during an incident. TTL is used for cleanup.
  *
  * @internal
  */
-export async function recordControlledJob(input: OrchestratorInput) {
+export async function recordControlledJob(input: OrchestratorInput, runnerName: string) {
   await ddb.send(new PutItemCommand({
     TableName: tableName(),
     Item: {
       pk: { S: `job#${input.jobId}` },
       jobUrl: { S: input.jobUrl },
       runnerLabels: { S: input.labels },
+      runnerName: { S: runnerName },
       ttl: { N: `${expiry()}` },
     },
   }));
@@ -136,4 +137,18 @@ export async function controlledJobRunnerLabels(jobId: number): Promise<string[]
   }));
 
   return result.Item?.runnerLabels?.S?.split(',');
+}
+
+/**
+ * Name of the runner we started for this job, or undefined if we didn't start one. Jobs recorded by older versions have no runner name.
+ *
+ * @internal
+ */
+export async function controlledJobRunnerName(jobId: number): Promise<string | undefined> {
+  const result = await ddb.send(new GetItemCommand({
+    TableName: tableName(),
+    Key: { pk: { S: `job#${jobId}` } },
+  }));
+
+  return result.Item?.runnerName?.S;
 }

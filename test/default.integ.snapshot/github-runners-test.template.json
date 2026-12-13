@@ -14989,7 +14989,7 @@
    "Type": "AWS::Lambda::Function",
    "Properties": {
     "Code": {
-     "ZipFile": "\n      exports.handler = async function(event) {\n        console.log(JSON.stringify(event));\n        // jobs of a called workflow are named \"<caller job> / <job>\"\n        const jobName = event.payload.workflow_job.name.split(' / ').pop();\n        if (event.payload.workflow_job.name.startsWith('unserved / ')) {\n          // no provider means no runner, as if the webhook was off. runners started for other jobs will take these and get replaced.\n          return {};\n        }\n        if (event.payload.workflow_job.labels.includes('steal-test')) {\n          // the runner started for abandoned is missing a label, so it can never take it\n          return {\n            provider: Object.keys(event.providers).find(p => event.providers[p].includes('codebuild-x64')),\n            labels: jobName == 'abandoned' ? ['self-hosted'] : ['self-hosted', 'steal-test'],\n          };\n        }\n        if (event.payload.workflow_job.labels.includes('integ-warm')) {\n          // only a warm runner may take this job\n          return {};\n        }\n        if (event.payload.workflow_job.labels.includes('integ-redeliver')) {\n          // fail the first delivery, so only our webhook redelivery can start a runner. GitHub doesn't retry on its own.\n          if (Date.now() - Date.parse(event.payload.workflow_job.created_at) < 4 * 60 * 1000) {\n            throw new Error('Failing delivery on purpose for integ-redelivery.yml');\n          }\n          return {\n            provider: Object.keys(event.providers).find(p => event.providers[p].includes('lambda') && event.providers[p].includes('x64')),\n            labels: ['self-hosted', 'integ-redeliver'],\n          };\n        }\n        if (event.payload.workflow_job.labels.includes('integ-ec2-dies')) {\n          // the instance dies like the interrupted spot runners of #1007. no other job can take this runner, so the one that dies is the one we're watching\n          return {\n            provider: Object.keys(event.providers).find(p => ['ec2', 'linux', 'arm64'].every(l => event.providers[p].includes(l))),\n            labels: ['self-hosted', 'integ-ec2-dies'],\n          };\n        }\n        if (event.payload.workflow_job.labels.includes('integ-cancel')) {\n          // EC2, where a cancelled job once left its instance running (#537)\n          return {\n            provider: Object.keys(event.providers).find(p => ['ec2', 'linux', 'arm64'].every(l => event.providers[p].includes(l))),\n            labels: ['self-hosted', 'integ-cancel'],\n          };\n        }\n        if (event.payload.workflow_job.labels.includes('integ-lambda-timeout')) {\n          // no other job can take this runner, so the runner that times out is the one we're watching\n          return {\n            provider: Object.keys(event.providers).find(p => event.providers[p].includes('lambda') && event.providers[p].includes('x64')),\n            labels: ['self-hosted', 'integ-lambda-timeout'],\n          };\n        }\n        return {\n          provider: event.defaultProvider,\n          labels: event.defaultLabels?.filter(l => l != 'integ-warm'),\n        };\n      }\n    "
+     "ZipFile": "\n      exports.handler = async function(event) {\n        console.log(JSON.stringify(event));\n        // jobs of a called workflow are named \"<caller job> / <job>\"\n        const jobName = event.payload.workflow_job.name.split(' / ').pop();\n        if (event.payload.workflow_job.name.startsWith('unserved / ')) {\n          // no provider means no runner, as if the webhook was off. runners started for other jobs will take these and get replaced.\n          return {};\n        }\n        if (event.payload.workflow_job.labels.includes('steal-test')) {\n          // the runner started for abandoned is missing a label, so it can never take it\n          return {\n            provider: Object.keys(event.providers).find(p => event.providers[p].includes('codebuild-x64')),\n            labels: jobName == 'abandoned' ? ['self-hosted'] : ['self-hosted', 'steal-test'],\n          };\n        }\n        if (event.payload.workflow_job.labels.includes('integ-warm')) {\n          // only a warm runner may take this job\n          return {};\n        }\n        if (event.payload.workflow_job.labels.includes('integ-redeliver')) {\n          // fail the first delivery, so only our webhook redelivery can start a runner. GitHub doesn't retry on its own.\n          if (Date.now() - Date.parse(event.payload.workflow_job.created_at) < 4 * 60 * 1000) {\n            throw new Error('Failing delivery on purpose for integ-redelivery.yml');\n          }\n          return {\n            provider: Object.keys(event.providers).find(p => event.providers[p].includes('lambda') && event.providers[p].includes('x64')),\n            labels: ['self-hosted', 'integ-redeliver'],\n          };\n        }\n        if (event.payload.workflow_job.labels.includes('integ-ec2-dies')) {\n          // the instance dies like the interrupted spot runners of #1007. no other job can take this runner, so the one that dies is the one we're watching\n          return {\n            provider: Object.keys(event.providers).find(p => ['ec2', 'linux', 'arm64'].every(l => event.providers[p].includes(l))),\n            labels: ['self-hosted', 'integ-ec2-dies'],\n          };\n        }\n        if (event.payload.workflow_job.labels.includes('integ-cancel')) {\n          // EC2, where a canceled job once left its instance running (#537)\n          return {\n            provider: Object.keys(event.providers).find(p => ['ec2', 'linux', 'arm64'].every(l => event.providers[p].includes(l))),\n            labels: ['self-hosted', 'integ-cancel'],\n          };\n        }\n        if (event.payload.workflow_job.labels.includes('integ-canceled')) {\n          // EC2, so the job is canceled while its runner is still booting\n          return {\n            provider: Object.keys(event.providers).find(p => ['ec2', 'linux', 'arm64'].every(l => event.providers[p].includes(l))),\n            labels: ['self-hosted', 'integ-canceled'],\n          };\n        }\n        if (event.payload.workflow_job.labels.includes('integ-lambda-timeout')) {\n          // no other job can take this runner, so the runner that times out is the one we're watching\n          return {\n            provider: Object.keys(event.providers).find(p => event.providers[p].includes('lambda') && event.providers[p].includes('x64')),\n            labels: ['self-hosted', 'integ-lambda-timeout'],\n          };\n        }\n        return {\n          provider: event.defaultProvider,\n          labels: event.defaultLabels?.filter(l => l != 'integ-warm'),\n        };\n      }\n    "
     },
     "Handler": "index.handler",
     "LoggingConfig": {
@@ -15323,7 +15323,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
      },
-     "S3Key": "8f44a2e85048d4acd12af454828383294ece78a35bf67711d33b736bae982339.zip"
+     "S3Key": "27547ddb713563611a0c4a29f42f56f784688af9f19a457d7cfab2e4b43fd10d.zip"
     },
     "Description": "Stop idle GitHub runners to avoid paying for runners when the job was already canceled",
     "Environment": {
@@ -15383,6 +15383,48 @@
      "ReportBatchItemFailures"
     ],
     "MaximumBatchingWindowInSeconds": 60
+   }
+  },
+  "runnersIdleReaperQueue117EFB9F": {
+   "Type": "AWS::SQS::Queue",
+   "Properties": {
+    "DelaySeconds": 300,
+    "VisibilityTimeout": 300
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete"
+  },
+  "runnersIdleReaperQueuePolicy49E50851": {
+   "Type": "AWS::SQS::QueuePolicy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sqs:*",
+       "Condition": {
+        "Bool": {
+         "aws:SecureTransport": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": {
+        "Fn::GetAtt": [
+         "runnersIdleReaperQueue117EFB9F",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Queues": [
+     {
+      "Ref": "runnersIdleReaperQueue117EFB9F"
+     }
+    ]
    }
   },
   "runnersJITConfigKeyAB5C74C0": {
@@ -15691,48 +15733,6 @@
     "runnerstokenretrieverServiceRoleDefaultPolicy24965D29",
     "runnerstokenretrieverServiceRole6099F71C"
    ]
-  },
-  "runnersIdleReaperQueue117EFB9F": {
-   "Type": "AWS::SQS::Queue",
-   "Properties": {
-    "DelaySeconds": 300,
-    "VisibilityTimeout": 300
-   },
-   "UpdateReplacePolicy": "Delete",
-   "DeletionPolicy": "Delete"
-  },
-  "runnersIdleReaperQueuePolicy49E50851": {
-   "Type": "AWS::SQS::QueuePolicy",
-   "Properties": {
-    "PolicyDocument": {
-     "Statement": [
-      {
-       "Action": "sqs:*",
-       "Condition": {
-        "Bool": {
-         "aws:SecureTransport": "false"
-        }
-       },
-       "Effect": "Deny",
-       "Principal": {
-        "AWS": "*"
-       },
-       "Resource": {
-        "Fn::GetAtt": [
-         "runnersIdleReaperQueue117EFB9F",
-         "Arn"
-        ]
-       }
-      }
-     ],
-     "Version": "2012-10-17"
-    },
-    "Queues": [
-     {
-      "Ref": "runnersIdleReaperQueue117EFB9F"
-     }
-    ]
-   }
   },
   "runnersdeleterunnerServiceRole35856967": {
    "Type": "AWS::IAM::Role",
@@ -19625,6 +19625,20 @@
          ]
         }
        ]
+      },
+      {
+       "Action": [
+        "sqs:SendMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "runnersIdleReaperQueue117EFB9F",
+         "Arn"
+        ]
+       }
       }
      ],
      "Version": "2012-10-17"
@@ -19644,7 +19658,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
      },
-     "S3Key": "f1dc0fb0465fcfe82d4e908377b085e342de6d1c16fc362f5a22b733147aa428.zip"
+     "S3Key": "a8a4d59de63d0a9581c77d02b9a079c91afd844ac5801503c19d6122f350c13b.zip"
     },
     "Description": "Handle GitHub webhook and start runner orchestrator",
     "Environment": {
@@ -19676,7 +19690,10 @@
       "RUNNER_TRACKER_TABLE": {
        "Ref": "runnersStolenRunnersJobsDFC963A5"
       },
-      "RUNNER_TRACKER_TTL_SECONDS": "259200"
+      "RUNNER_TRACKER_TTL_SECONDS": "259200",
+      "IDLE_REAPER_QUEUE_URL": {
+       "Ref": "runnersIdleReaperQueue117EFB9F"
+      }
      }
     },
     "Handler": "index.handler",
@@ -23036,7 +23053,7 @@
        {
         "Ref": "OrchestratorLogFB9610E7"
        },
-       "' | fields @timestamp, message.error.Error as error, message.family as family, message.runnerName as runner, message.repo as repo, message.error.Cause as cause\\n| filter message.notice = \\\"Runner failed\\\"\\n| sort @timestamp desc\\n| limit 20\"}},{\"type\":\"text\",\"width\":24,\"height\":5,\"x\":0,\"y\":31,\"properties\":{\"markdown\":\"## Runner assignment\\nWe start each runner for a specific job, but GitHub can give it to any queued job with matching labels. When two of our jobs swap runners, nothing is lost and nothing is counted here.\\n\\n**Stolen runners** were taken by a job that left the job they were started for without a runner. That's a job we didn't start a runner for, like one from a repository we don't serve, or one whose own runner can't run the job left behind. We start a replacement for each. **Not replaced** means the same job lost its runner too many times in a row and may wait forever. Use the \\\"Stolen runners\\\" Logs Insights query to see who took them.\\n\\n**Jobs matching multiple providers** ask for too few labels, so they may run on a provider you didn't expect and take runners from other jobs. Add labels to those jobs. Use the \\\"Jobs matching multiple providers\\\" Logs Insights query to find them and the providers they matched. Both queries are created by `createLogsInsightsQueries()`.\\n\\n**Idle runners stopped** never got a job before their idle timeout. These are usually runners started for jobs that were canceled before the runner was ready, or the extra runner left over after a stolen runner was replaced.\\n\\nYou shouldn't see big numbers for any of these. Each one is a runner that was started for nothing, so you're wasting resources. Stolen runners and jobs matching multiple providers may also leave jobs hanging.\"}},{\"type\":\"metric\",\"width\":8,\"height\":6,\"x\":0,\"y\":36,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Stolen runners\",\"region\":\"",
+       "' | fields @timestamp, message.error.Error as error, message.family as family, message.runnerName as runner, message.repo as repo, message.error.Cause as cause\\n| filter message.notice = \\\"Runner failed\\\"\\n| sort @timestamp desc\\n| limit 20\"}},{\"type\":\"text\",\"width\":24,\"height\":5,\"x\":0,\"y\":31,\"properties\":{\"markdown\":\"## Runner assignment\\nWe start each runner for a specific job, but GitHub can give it to any queued job with matching labels. When two of our jobs swap runners, nothing is lost and nothing is counted here.\\n\\n**Stolen runners** were taken by a job that left the job they were started for without a runner. That's a job we didn't start a runner for, like one from a repository we don't serve, or one whose own runner can't run the job left behind. We start a replacement for each. **Not replaced** means the same job lost its runner too many times in a row and may wait forever. Use the \\\"Stolen runners\\\" Logs Insights query to see who took them.\\n\\n**Jobs matching multiple providers** ask for too few labels, so they may run on a provider you didn't expect and take runners from other jobs. Add labels to those jobs. Use the \\\"Jobs matching multiple providers\\\" Logs Insights query to find them and the providers they matched. Both queries are created by `createLogsInsightsQueries()`.\\n\\n**Idle runners stopped** never got a job before their idle timeout. These are usually runners whose job was taken by another runner, like the extra runner left over after a stolen runner was replaced.\\n\\nYou shouldn't see big numbers for any of these. Each one is a runner that was started for nothing, so you're wasting resources. Stolen runners and jobs matching multiple providers may also leave jobs hanging.\"}},{\"type\":\"metric\",\"width\":8,\"height\":6,\"x\":0,\"y\":36,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Stolen runners\",\"region\":\"",
        {
         "Ref": "AWS::Region"
        },
@@ -23048,7 +23065,7 @@
        {
         "Ref": "AWS::Region"
        },
-       "\",\"stacked\":true,\"metrics\":[[{\"label\":\"IdleRunner\",\"expression\":\"SUM(SEARCH('Namespace=\\\"GitHubRunners\\\" MetricName=\\\"StoppedRunners\\\" Reason=\\\"IdleRunner\\\"', 'Sum'))\"}],[{\"label\":\"StaleWarmRunner\",\"expression\":\"SUM(SEARCH('Namespace=\\\"GitHubRunners\\\" MetricName=\\\"StoppedRunners\\\" Reason=\\\"StaleWarmRunner\\\"', 'Sum'))\"}],[{\"label\":\"WarmRunnerExpired\",\"expression\":\"SUM(SEARCH('Namespace=\\\"GitHubRunners\\\" MetricName=\\\"StoppedRunners\\\" Reason=\\\"WarmRunnerExpired\\\"', 'Sum'))\"}],[{\"label\":\"WarmRunnerBadDeadline\",\"expression\":\"SUM(SEARCH('Namespace=\\\"GitHubRunners\\\" MetricName=\\\"StoppedRunners\\\" Reason=\\\"WarmRunnerBadDeadline\\\"', 'Sum'))\"}]],\"yAxis\":{}}},{\"type\":\"text\",\"width\":24,\"height\":3,\"x\":0,\"y\":42,\"properties\":{\"markdown\":\"## Management functions (orchestration)\\nThe Lambda functions that orchestrate runners: they receive webhooks, start runners, stop idle runners and replace stolen ones. Their logs are in the orchestrator log group, and the \\\"Orchestration errors\\\" Logs Insights query finds their errors. If jobs are queued and the webhook gets no requests, GitHub isn't reaching it. Check the webhook deliveries of your GitHub app. **Lambda errors** over zero means jobs may not get a runner. Alarm on it, and see **Recent errors** below for what went wrong.\"}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":45,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Webhook\",\"region\":\"",
+       "\",\"stacked\":true,\"metrics\":[[{\"label\":\"IdleRunner\",\"expression\":\"SUM(SEARCH('Namespace=\\\"GitHubRunners\\\" MetricName=\\\"StoppedRunners\\\" Reason=\\\"IdleRunner\\\"', 'Sum'))\"}],[{\"label\":\"JobCanceled\",\"expression\":\"SUM(SEARCH('Namespace=\\\"GitHubRunners\\\" MetricName=\\\"StoppedRunners\\\" Reason=\\\"JobCanceled\\\"', 'Sum'))\"}],[{\"label\":\"StaleWarmRunner\",\"expression\":\"SUM(SEARCH('Namespace=\\\"GitHubRunners\\\" MetricName=\\\"StoppedRunners\\\" Reason=\\\"StaleWarmRunner\\\"', 'Sum'))\"}],[{\"label\":\"WarmRunnerExpired\",\"expression\":\"SUM(SEARCH('Namespace=\\\"GitHubRunners\\\" MetricName=\\\"StoppedRunners\\\" Reason=\\\"WarmRunnerExpired\\\"', 'Sum'))\"}],[{\"label\":\"WarmRunnerBadDeadline\",\"expression\":\"SUM(SEARCH('Namespace=\\\"GitHubRunners\\\" MetricName=\\\"StoppedRunners\\\" Reason=\\\"WarmRunnerBadDeadline\\\"', 'Sum'))\"}]],\"yAxis\":{}}},{\"type\":\"text\",\"width\":24,\"height\":3,\"x\":0,\"y\":42,\"properties\":{\"markdown\":\"## Management functions (orchestration)\\nThe Lambda functions that orchestrate runners: they receive webhooks, start runners, stop idle runners and replace stolen ones. Their logs are in the orchestrator log group, and the \\\"Orchestration errors\\\" Logs Insights query finds their errors. If jobs are queued and the webhook gets no requests, GitHub isn't reaching it. Check the webhook deliveries of your GitHub app. **Lambda errors** over zero means jobs may not get a runner. Alarm on it, and see **Recent errors** below for what went wrong.\"}},{\"type\":\"metric\",\"width\":12,\"height\":6,\"x\":0,\"y\":45,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Webhook\",\"region\":\"",
        {
         "Ref": "AWS::Region"
        },
@@ -23283,6 +23300,16 @@
        "Resource": {
         "Ref": "runnersSecretsGitHubPrivateKey79498F91"
        }
+      },
+      {
+       "Action": [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "runnersSecretsWebhook7AF0D74E"
+       }
       }
      ],
      "Version": "2012-10-17"
@@ -23299,7 +23326,7 @@
    "Type": "AWS::Lambda::Function",
    "Properties": {
     "Code": {
-     "ZipFile": "\n    const crypto = require('crypto');\n    const { SecretsManagerClient, GetSecretValueCommand } = require('@aws-sdk/client-secrets-manager');\n    const sm = new SecretsManagerClient();\n    const secret = async id => (await sm.send(new GetSecretValueCommand({ SecretId: id }))).SecretString;\n    const call = async (url, options) => {\n      const response = await fetch(url, options);\n      if (!response.ok) {\n        throw new Error(url + ' returned ' + response.status + ': ' + await response.text());\n      }\n      return response.json();\n    };\n\n    // event is the execution input with the runner name added\n    exports.handler = async function(event) {\n      const github = JSON.parse(await secret(process.env.GITHUB_SECRET_ARN));\n      const api = github.domain == 'github.com' ? 'https://api.github.com' : 'https://' + github.domain + '/api/v3';\n      const org = github.runnerLevel == 'org';\n      let token = github.personalAuthToken;\n      if (!token) {\n        const now = Math.floor(Date.now() / 1000);\n        const encode = o => Buffer.from(JSON.stringify(o)).toString('base64url');\n        const unsigned = encode({ alg: 'RS256', typ: 'JWT' }) + '.' + encode({ iat: now - 60, exp: now + 300, iss: github.appId });\n        const signature = crypto.sign('sha256', Buffer.from(unsigned), await secret(process.env.GITHUB_PRIVATE_KEY_SECRET_ARN));\n        token = (await call(api + '/app/installations/' + event.installationId + '/access_tokens', {\n          method: 'POST',\n          headers: { authorization: 'Bearer ' + unsigned + '.' + signature.toString('base64url') },\n          // all we need is to list runners, and register one when asked\n          body: JSON.stringify({ permissions: org\n            ? { organization_self_hosted_runners: event.register ? 'write' : 'read' }\n            : { administration: event.register ? 'write' : 'read' } }),\n        })).token;\n      }\n      const base = api + (org ? '/orgs/' + event.owner : '/repos/' + event.owner + '/' + event.repo) + '/actions/runners';\n      if (event.register) {\n        await call(base + '/generate-jitconfig', {\n          method: 'POST',\n          headers: { authorization: 'Bearer ' + token },\n          body: JSON.stringify({ name: event.runnerName, runner_group_id: 1, labels: ['self-hosted', 'integ-name-taken'] }),\n        });\n        return true;\n      }\n      return (await call(base + '?name=' + encodeURIComponent(event.runnerName), { headers: { authorization: 'Bearer ' + token } })).total_count > 0;\n    };\n  "
+     "ZipFile": "\n    const crypto = require('crypto');\n    const { SecretsManagerClient, GetSecretValueCommand } = require('@aws-sdk/client-secrets-manager');\n    const sm = new SecretsManagerClient();\n    const secret = async id => (await sm.send(new GetSecretValueCommand({ SecretId: id }))).SecretString;\n    const call = async (url, options) => {\n      const response = await fetch(url, options);\n      if (!response.ok) {\n        throw new Error(url + ' returned ' + response.status + ': ' + await response.text());\n      }\n      return response.json();\n    };\n\n    // event is the execution input with the runner name added\n    exports.handler = async function(event) {\n      if (event.webhook) {\n        // a made-up job, because GitHub can't cancel one job without cancelling its whole run\n        const body = JSON.stringify(event.webhook);\n        const webhookSecret = JSON.parse(await secret(process.env.WEBHOOK_SECRET_ARN)).webhookSecret;\n        const response = await fetch(process.env.WEBHOOK_URL, {\n          method: 'POST',\n          headers: {\n            'content-type': 'application/json',\n            'x-github-event': 'workflow_job',\n            'x-github-delivery': event.deliveryId,\n            'x-hub-signature-256': 'sha256=' + crypto.createHmac('sha256', webhookSecret).update(body).digest('hex'),\n          },\n          body,\n        });\n        return { status: response.status, body: await response.text() };\n      }\n      const github = JSON.parse(await secret(process.env.GITHUB_SECRET_ARN));\n      const api = github.domain == 'github.com' ? 'https://api.github.com' : 'https://' + github.domain + '/api/v3';\n      const org = github.runnerLevel == 'org';\n      let token = github.personalAuthToken;\n      if (!token) {\n        const now = Math.floor(Date.now() / 1000);\n        const encode = o => Buffer.from(JSON.stringify(o)).toString('base64url');\n        const unsigned = encode({ alg: 'RS256', typ: 'JWT' }) + '.' + encode({ iat: now - 60, exp: now + 300, iss: github.appId });\n        const signature = crypto.sign('sha256', Buffer.from(unsigned), await secret(process.env.GITHUB_PRIVATE_KEY_SECRET_ARN));\n        token = (await call(api + '/app/installations/' + event.installationId + '/access_tokens', {\n          method: 'POST',\n          headers: { authorization: 'Bearer ' + unsigned + '.' + signature.toString('base64url') },\n          // all we need is to list runners, and register one when asked\n          body: JSON.stringify({ permissions: org\n            ? { organization_self_hosted_runners: event.register ? 'write' : 'read' }\n            : { administration: event.register ? 'write' : 'read' } }),\n        })).token;\n      }\n      const base = api + (org ? '/orgs/' + event.owner : '/repos/' + event.owner + '/' + event.repo) + '/actions/runners';\n      if (event.register) {\n        await call(base + '/generate-jitconfig', {\n          method: 'POST',\n          headers: { authorization: 'Bearer ' + token },\n          body: JSON.stringify({ name: event.runnerName, runner_group_id: 1, labels: ['self-hosted', 'integ-name-taken'] }),\n        });\n        return true;\n      }\n      return (await call(base + '?name=' + encodeURIComponent(event.runnerName), { headers: { authorization: 'Bearer ' + token } })).total_count > 0;\n    };\n  "
     },
     "Description": "Check if GitHub runner is registered for integration tests",
     "Environment": {
@@ -23309,6 +23336,15 @@
       },
       "GITHUB_PRIVATE_KEY_SECRET_ARN": {
        "Ref": "runnersSecretsGitHubPrivateKey79498F91"
+      },
+      "WEBHOOK_SECRET_ARN": {
+       "Ref": "runnersSecretsWebhook7AF0D74E"
+      },
+      "WEBHOOK_URL": {
+       "Fn::GetAtt": [
+        "runnersWebhookHandlerwebhookhandlerFunctionUrlC8FB3D17",
+        "FunctionUrl"
+       ]
       }
      }
     },

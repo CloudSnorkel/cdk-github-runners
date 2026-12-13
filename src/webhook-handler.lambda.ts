@@ -4,10 +4,11 @@ import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { ExecutionAlreadyExists, SFNClient, StartExecutionCommand } from '@aws-sdk/client-sfn';
 import { SQSClient, SendMessageCommand } from '@aws-sdk/client-sqs';
 import * as AWSLambda from 'aws-lambda';
+import type { IdleReaperLambdaInput } from './idle-runner-repear.lambda';
 import { labelsMatch, MAX_RUNNER_NAME_LENGTH, OrchestratorInput, PROVIDERS_PATH } from './lambda-common';
 import { getOctokit } from './lambda-github';
 import { getSecretJsonValue } from './lambda-helpers';
-import { recordControlledJob, RunnerReportMessage } from './lambda-tracker';
+import { controlledJobRunnerName, recordControlledJob, RunnerReportMessage } from './lambda-tracker';
 import { ProviderSelectorInput, ProviderSelectorResult } from './webhook';
 
 const lambdaClient = new LambdaClient();
@@ -196,6 +197,50 @@ export function generateExecutionName(event: any, payload: any): string {
   return `${repoNameTruncated}-${deliveryId}`;
 }
 
+/**
+ * A job that was canceled before it got any runner leaves the runner we started for it with nothing to do. Ask the idle reaper to remove that
+ * runner now instead of after the idle timeout. The reaper leaves it alone if it already took another job.
+ *
+ * Best-effort on purpose. The runner is still reaped once it's idle for too long.
+ */
+async function reapRunnerOfCanceledJob(payload: any) {
+  if (payload.workflow_job.conclusion !== 'cancelled' || payload.workflow_job.runner_name) {
+    return;
+  }
+
+  try {
+    const runnerName = await controlledJobRunnerName(payload.workflow_job.id);
+    if (!runnerName) {
+      return;
+    }
+
+    console.log({
+      notice: 'Job canceled before it got a runner, reaping its runner',
+      runnerName,
+      job: payload.workflow_job,
+    });
+    await sqs.send(new SendMessageCommand({
+      QueueUrl: process.env.IDLE_REAPER_QUEUE_URL,
+      DelaySeconds: 0,
+      MessageBody: JSON.stringify(<IdleReaperLambdaInput>{
+        executionArn: `${process.env.STEP_FUNCTION_ARN!.replace(':stateMachine:', ':execution:')}:${runnerName}`,
+        runnerName,
+        owner: payload.repository.owner.login,
+        repo: payload.repository.name,
+        installationId: payload.installation?.id ?? -1,
+        maxIdleSeconds: 0, // an older reaper doesn't know jobCanceled, so it reaps the runner once it's seen idle instead
+        jobCanceled: true,
+      }),
+    }));
+  } catch (e) {
+    console.error({
+      notice: 'Failed to reap runner of canceled job. It will be reaped once it is idle for too long.',
+      job: payload.workflow_job,
+      error: `${e}`,
+    });
+  }
+}
+
 export async function handler(event: AWSLambda.APIGatewayProxyEventV2): Promise<AWSLambda.APIGatewayProxyResultV2> {
   if (!process.env.WEBHOOK_SECRET_ARN ||
     !process.env.STEP_FUNCTION_ARN ||
@@ -252,6 +297,14 @@ export async function handler(event: AWSLambda.APIGatewayProxyEventV2): Promise<
   }
 
   const payload = JSON.parse(body);
+
+  if (payload.action === 'completed') {
+    await reapRunnerOfCanceledJob(payload);
+    return {
+      statusCode: 200,
+      body: 'OK. No runner started (action is "completed").',
+    };
+  }
 
   if (payload.action !== 'queued' && payload.action !== 'in_progress') {
     console.log({
@@ -348,7 +401,7 @@ export async function handler(event: AWSLambda.APIGatewayProxyEventV2): Promise<
   // remember that this job is one we serve, before its runner can possibly exist.
   // best-effort on purpose. starting the runner matters more than being able to tell later that we started it.
   try {
-    await recordControlledJob(input);
+    await recordControlledJob(input, executionName);
   } catch (e) {
     console.error({
       notice: 'Failed to record job for stolen runner detection. The runner will still start, but a runner that takes this job may be mistaken for a stolen one.',
