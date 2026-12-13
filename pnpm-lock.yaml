@@ -155,8 +155,8 @@ importers:
         specifier: ^3.10.2
         version: 3.10.2
       projen:
-        specifier: ^0.105.12
-        version: 0.105.12(constructs@10.5.1)
+        specifier: ^0.105.34
+        version: 0.105.34(constructs@10.5.1)
       sass:
         specifier: ^1.54.0
         version: 1.108.2
@@ -3507,8 +3507,8 @@ packages:
   process-nextick-args@2.0.1:
     resolution: {integrity: sha512-3ouUOpQhtgrbOa17J7+uxOTpITYWaGP7/AhoR3+A+/1e9skrzelGi/dXzEYyvbxubEF6Wn2ypscTKiKJFFn1ag==}
 
-  projen@0.105.12:
-    resolution: {integrity: sha512-Q8aJIPrXujLVXRJVfkjxM9Ee7xLe3C/JSc9aMgLDoCmreDpz+iOwhyKHNr/oi6n0cioJcZ5fvcF84Mhlca9Kvw==}
+  projen@0.105.34:
+    resolution: {integrity: sha512-4A7ty/CsqR5h5mvjuXf41fIXW76P6Sa+292NqKaE1rrmGxCanWtvgK4+YQ47/ZSw2iLGshqldWi6aHSlWphQTQ==}
     engines: {node: '>= 22.13.0'}
     hasBin: true
     peerDependencies:
@@ -8330,7 +8330,7 @@ snapshots:
 
   process-nextick-args@2.0.1: {}
 
-  projen@0.105.12(constructs@10.5.1):
+  projen@0.105.34(constructs@10.5.1):
     dependencies:
       constructs: 10.5.1
 
