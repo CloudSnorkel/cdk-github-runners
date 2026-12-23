@@ -37,6 +37,20 @@ describe('GitHubRunners', () => {
     );
   });
 
+  test('Idle reaper is exempt from recursive loop detection', () => {
+    new GitHubRunners(stack, 'runners', {
+      providers: [new LambdaRunnerProvider(stack, 'p1')],
+    });
+
+    const template = Template.fromStack(stack);
+
+    // the reaper sends itself a new message when a runner is first seen idle, so AWS recursive loop detection would drop its invocations
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Description: 'Stop idle GitHub runners to avoid paying for runners when the job was already canceled',
+      RecursiveLoop: 'Allow',
+    });
+  });
+
   test('At least one provider is required', () => {
     new GitHubRunners(stack, 'runners', { providers: [] });
     Annotations.fromStack(stack).hasError(
