@@ -991,6 +991,9 @@ export class GitHubRunners extends Construct implements ec2.IConnectable {
       logGroup: singletonLogGroup(this, SingletonLogType.ORCHESTRATOR),
       loggingFormat: lambda.LoggingFormat.JSON,
       timeout: cdk.Duration.minutes(5),
+      // the reaper sends itself a new message when it first sees a runner idle, so it's an intentional Lambda -> SQS -> Lambda chain
+      // it sends at most one per runner registration, so AWS recursion detection is not needed and only drops reaper invocations (#1087)
+      recursiveLoop: lambda.RecursiveLoop.ALLOW,
       ...this.extraLambdaProps,
     });
 

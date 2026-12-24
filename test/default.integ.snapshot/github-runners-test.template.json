@@ -15352,6 +15352,7 @@
       "Ref": "OrchestratorLogFB9610E7"
      }
     },
+    "RecursiveLoop": "Allow",
     "Role": {
      "Fn::GetAtt": [
       "runnersIdleReaperServiceRoleA775758D",
