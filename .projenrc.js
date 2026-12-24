@@ -16,6 +16,11 @@ const project = new awscdk.AwsCdkConstructLibrary({
   license: 'Apache-2.0',
   description: 'CDK construct to create GitHub Actions self-hosted runners. Creates ephemeral runners on demand. Easy to deploy and highly customizable.',
   packageManager: 'pnpm',
+  pnpmOptions: {
+    workspaceYamlOptions: {
+      minimumReleaseAge: 7200, // same five days as depsUpgradeOptions.cooldown, but for transitive deps too
+    },
+  },
   devDeps: [
     'esbuild', // for faster NodejsFunction bundling
     '@octokit/core',

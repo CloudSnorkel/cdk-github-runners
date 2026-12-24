@@ -134,7 +134,7 @@ def synth_example(example_path: str, lang: str) -> Tuple[bool, Optional[str], st
     if lang == "typescript":
         start_time = time.time()
         print_colored(f"  Installing dependencies for {example_path}...", Colors.BLUE)
-        code, out, err = run_command([pnpm_path, "install"], cwd=example_dir)
+        code, out, err = run_command([pnpm_path, "install", "--ignore-workspace"], cwd=example_dir)
         duration = time.time() - start_time
         if code != 0:
             return False, None, f"pnpm install failed: {err}\n{out}"
@@ -149,7 +149,7 @@ def synth_example(example_path: str, lang: str) -> Tuple[bool, Optional[str], st
             return False, None, f"Package file not found: {simple_tgz_path}"
 
         # Use relative path from example directory to the simple tgz path
-        code, out, err = run_command([pnpm_path, "add", simple_tgz_path.absolute()], cwd=example_dir)
+        code, out, err = run_command([pnpm_path, "add", "--ignore-workspace", simple_tgz_path.absolute()], cwd=example_dir)
         duration = time.time() - start_time
         if code != 0:
             return False, None, f"npm install local package failed: {err}\n{out}"
