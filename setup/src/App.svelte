@@ -1,20 +1,24 @@
 <script lang="ts">
   const secret = 'INSERT_SECRET_ARN_HERE';
   const token = 'INSERT_TOKEN_HERE';
-  let instance: undefined | 'github.com' | 'ghes';
-  let domain = 'INSERT_DOMAIN_HERE';
-  let auth: undefined | 'newApp' | 'existingApp' | 'pat';
-  let appScope: 'user' | 'org' = 'user';
-  let runnerLevel: 'repo' | 'org' = 'repo';
-  let org = 'ORGANIZATION';
-  let existingAppId: string = '';
-  let existingAppPk: string = '';
-  let pat: string = '';
-  let success: boolean;
-  let result: string | undefined;
+  let instance: undefined | 'github.com' | 'ghes' = $state();
+  let domain = $state('INSERT_DOMAIN_HERE');
+  let auth: undefined | 'newApp' | 'existingApp' | 'pat' = $state();
+  let appScope: 'user' | 'org' = $state('user');
+  let runnerLevel: 'repo' | 'org' = $state('repo');
+  let org = $state('ORGANIZATION');
+  let existingAppId: string = $state('');
+  let existingAppPk: string = $state('');
+  let pat: string = $state('');
+  let success: boolean | undefined = $state();
+  let result: string | undefined = $state();
 
   // reset registration level whenever the flow that asks for it changes
-  $: auth, appScope, runnerLevel = 'repo';
+  $effect(() => {
+    auth;
+    appScope;
+    runnerLevel = 'repo';
+  });
 
   interface Permissions {
     actions: 'write' | 'read';
@@ -35,7 +39,7 @@
     deployments: 'read',
   };
 
-  const manifest = {
+  const manifest = $state({
     url: 'https://github.com/CloudSnorkel/cdk-github-runners',
     hook_attributes: {
       url: 'INSERT_WEBHOOK_URL_HERE',
@@ -46,7 +50,7 @@
     default_events: [
       'workflow_job',
     ],
-  };
+  });
 
   function isSubmitDisabled(instance_, auth_, existingAppId_, existingAppPk_, runnerLevel_, pat_, success_) {
     if (success_) {
@@ -153,7 +157,7 @@
 <main>
   <div class="container py-3 px-2">
     <div class="row">
-      <form class="col" on:submit={submit}>
+      <form class="col" onsubmit={submit}>
         <h1>Setup GitHub Runners</h1>
         <p>Answer all the questions on this page to automatically configure GitHub integration and get the
           runners working. This page will not be accessible once you complete this operation. If you ever want
