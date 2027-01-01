@@ -20032,7 +20032,7 @@
      "S3Bucket": {
       "Fn::Sub": "cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}"
      },
-     "S3Key": "fd7a49a560e26ba0ee0e69a24b9de17aaa4d04e58bf09a5a94b1a333a97cad37.zip"
+     "S3Key": "f70127fc3a67832b96c0d2d867d11eceb8be07f6ef61ada720a177b9be1cb260.zip"
     },
     "Description": "Setup GitHub Actions integration with self-hosted runners",
     "Environment": {
